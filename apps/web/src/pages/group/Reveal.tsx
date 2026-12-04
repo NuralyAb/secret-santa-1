@@ -59,8 +59,8 @@ export default function Reveal() {
           <p>Имена откроются, если за это проголосует больше половины группы.</p>
           {g.reveal_vote_open ? (
             <div className="row">
-              <button className="btn gold grow" onClick={() => cast(true)}>Да, раскрыть</button>
-              <button className="btn light grow" onClick={() => cast(false)}>Нет</button>
+              <button className="btn primary grow" onClick={() => cast(true)}>Да, раскрыть</button>
+              <button className="btn ghost grow" onClick={() => cast(false)}>Нет</button>
             </div>
           ) : (
             <p className="small">Голосование еще не началось.</p>

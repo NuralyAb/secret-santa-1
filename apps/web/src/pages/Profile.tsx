@@ -95,7 +95,7 @@ export default function Profile() {
           <Link className="btn ghost block" to="/quiz">Пройти анкету заново</Link>
         </>
       ) : (
-        <Link className="btn gold block" to="/quiz">Пройти анкету</Link>
+        <Link className="btn primary block" to="/quiz">Пройти анкету</Link>
       )}
 
       {me?.has_email && (

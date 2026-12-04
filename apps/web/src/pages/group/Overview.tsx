@@ -84,7 +84,7 @@ export default function Overview() {
               Отменить "подарок получен"
             </button>
           ) : (
-            <button className="btn gold block" disabled={busy} onClick={() => act(() => api(`/groups/${g.id}/status/received`, { method: 'POST' }))}>
+            <button className="btn primary block" disabled={busy} onClick={() => act(() => api(`/groups/${g.id}/status/received`, { method: 'POST' }))}>
               Я получил подарок
             </button>
           )}

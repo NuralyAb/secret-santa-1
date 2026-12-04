@@ -47,7 +47,7 @@ export default function Join() {
     <>
       <TopBar title="Приглашение" back="/" />
       <div className="hero">
-        <IconGift size={36} color="#E8B94A" />
+        <IconGift size={36} className="accent" />
         <h2>{g.title}</h2>
         <p>{g.organizer_name} зовет вас в Тайного Санту</p>
       </div>

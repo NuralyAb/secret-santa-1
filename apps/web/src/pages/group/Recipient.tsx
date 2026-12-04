@@ -67,7 +67,7 @@ export default function RecipientPage() {
         <Link className="btn pine grow" to={`/g/${g.id}/chat/recipient`}>
           <IconMessageCircle size={18} /> Написать анонимно
         </Link>
-        <Link className="btn gold grow" to={`/g/${g.id}/score`}>
+        <Link className="btn outline grow" to={`/g/${g.id}/score`}>
           <IconCamera size={18} /> Оценить подарок
         </Link>
       </div>

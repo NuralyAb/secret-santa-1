@@ -12,14 +12,14 @@ function Landing() {
   return (
     <>
       <div className="hero" style={{ marginTop: 24 }}>
-        <IconGift size={40} color="#E8B94A" />
+        <IconGift size={40} className="accent" />
         <h2>
           Тайный Санта <span className="gold">без хаоса</span> в чатах
         </h2>
         <p>Жеребьевка за секунду, вишлисты, анонимный чат и подсказки, что подарить именно этому человеку.</p>
         <div className="stack">
-          <Link className="btn gold block" to="/quiz">Узнать свой подарочный тип</Link>
-          <Link className="btn light block" to="/login">Войти</Link>
+          <Link className="btn primary block" to="/quiz">Узнать свой подарочный тип</Link>
+          <Link className="btn ghost block" to="/login">Войти</Link>
         </div>
       </div>
       <div className="card">
@@ -50,7 +50,7 @@ function Groups() {
       />
       {!me?.has_gift_profile && (
         <Link to="/quiz" className="card festive row" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <IconGift color="#C8102E" />
+          <IconGift className="accent" />
           <div className="grow">
             <strong>Пройдите анкету за минуту</strong>
             <div className="small muted">Ваш Санта получит подсказку, что вам подарить</div>

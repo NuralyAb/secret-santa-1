@@ -17,10 +17,10 @@ const CRITERION: Record<string, string> = {
   presentation: 'Упаковка и подача',
 }
 const LEVEL_COLOR: Record<string, string> = {
-  bullseye: '#1E6B52',
-  good: '#4C9A6A',
-  risky: '#E8B94A',
-  replace: '#C8102E',
+  bullseye: 'var(--green)',
+  good: '#5f8f78',
+  risky: 'var(--gold)',
+  replace: 'var(--bad)',
 }
 
 function ScoreView({ s, currency }: { s: GiftScore; currency: string }) {
