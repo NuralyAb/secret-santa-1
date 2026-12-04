@@ -1,0 +1,178 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { IconTrash } from '@tabler/icons-react'
+import { api } from '../../lib/api'
+import type { Exclusions } from '../../lib/api'
+import { toLocalInput } from '../../lib/format'
+import { Avatar, ErrorText, Field, TopBar } from '../../components/ui'
+import { useGroup } from './GroupLayout'
+
+/** Organizer only, before the draw: budget, dates, exclusions, families, members. */
+export default function Settings() {
+  const { group: g, refetch } = useGroup()
+  const navigate = useNavigate()
+  const [title, setTitle] = useState(g.title)
+  const [min, setMin] = useState(g.budget_min)
+  const [max, setMax] = useState(g.budget_max)
+  const [drawAt, setDrawAt] = useState(toLocalInput(new Date(g.draw_at)))
+  const [giftAt, setGiftAt] = useState(toLocalInput(new Date(g.gift_at)))
+  const [error, setError] = useState<unknown>(null)
+  const [saved, setSaved] = useState(false)
+
+  const ex = useQuery({ queryKey: ['exclusions', g.id], queryFn: () => api<Exclusions>(`/groups/${g.id}/exclusions`) })
+  const [pairs, setPairs] = useState<[string, string][]>([])
+  const [families, setFamilies] = useState<Record<string, string | null>>({})
+  const [a, setA] = useState('')
+  const [b, setB] = useState('')
+  const [check, setCheck] = useState<Exclusions | null>(null)
+
+  useEffect(() => {
+    if (ex.data) {
+      setPairs(ex.data.pairs)
+      setFamilies(ex.data.families)
+      setCheck(ex.data)
+    }
+  }, [ex.data])
+
+  useEffect(() => {
+    if (!g.is_organizer || g.status !== 'open') navigate(`/g/${g.id}`, { replace: true })
+  }, [g, navigate])
+
+  const name = (id: string) => g.members.find((m) => m.user_id === id)?.name ?? '?'
+
+  const saveMain = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    try {
+      await api(`/groups/${g.id}`, {
+        method: 'PATCH',
+        body: {
+          title,
+          budget_min: min,
+          budget_max: max,
+          draw_at: new Date(drawAt).toISOString(),
+          gift_at: new Date(giftAt).toISOString(),
+        },
+      })
+      refetch()
+      setSaved(true)
+      setTimeout(() => setSaved(false), 1500)
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  const saveExclusions = async (nextPairs: [string, string][], nextFamilies: Record<string, string | null>) => {
+    setError(null)
+    try {
+      const r = await api<Exclusions>(`/groups/${g.id}/exclusions`, { method: 'PUT', body: { pairs: nextPairs, families: nextFamilies } })
+      setPairs(r.pairs)
+      setFamilies(r.families)
+      setCheck(r)
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  const remove = async (uid: string) => {
+    if (!confirm(`Удалить ${name(uid)} из группы?`)) return
+    try {
+      await api(`/groups/${g.id}/members/${uid}`, { method: 'DELETE' })
+      refetch()
+      ex.refetch()
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  return (
+    <>
+      <TopBar title="Настройки группы" back={`/g/${g.id}`} />
+      <form className="card stack" onSubmit={saveMain}>
+        <Field label="Название">
+          <input className="input" required maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </Field>
+        <Field label={`Бюджет, ${g.currency}`} hint="Изменение бюджета пересчитает отметки в вишлистах">
+          <div className="row">
+            <input className="input" type="number" min={0} aria-label="От" value={min} onChange={(e) => setMin(Number(e.target.value))} />
+            <input className="input" type="number" min={0} aria-label="До" value={max} onChange={(e) => setMax(Number(e.target.value))} />
+          </div>
+        </Field>
+        <Field label="Жеребьевка">
+          <input className="input" type="datetime-local" value={drawAt} onChange={(e) => setDrawAt(e.target.value)} />
+        </Field>
+        <Field label="Вручение">
+          <input className="input" type="datetime-local" value={giftAt} onChange={(e) => setGiftAt(e.target.value)} />
+        </Field>
+        <button className="btn pine block">{saved ? 'Сохранено' : 'Сохранить'}</button>
+      </form>
+
+      <div className="section-title">Исключения</div>
+      <div className="card stack">
+        <p className="small muted" style={{ margin: 0 }}>
+          Эти двое не будут дарить друг другу. Участники одной семьи тоже не попадут друг на друга.
+        </p>
+        {pairs.map(([x, y], i) => (
+          <div className="row between" key={`${x}-${y}`}>
+            <span>{name(x)} и {name(y)}</span>
+            <button className="icon-btn" aria-label="Удалить исключение" onClick={() => saveExclusions(pairs.filter((_, j) => j !== i), families)}>
+              <IconTrash size={18} />
+            </button>
+          </div>
+        ))}
+        <div className="row">
+          <select className="select grow" value={a} onChange={(e) => setA(e.target.value)} aria-label="Первый участник">
+            <option value="">Кто</option>
+            {g.members.map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}
+          </select>
+          <select className="select grow" value={b} onChange={(e) => setB(e.target.value)} aria-label="Второй участник">
+            <option value="">С кем</option>
+            {g.members.filter((m) => m.user_id !== a).map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}
+          </select>
+        </div>
+        <button
+          className="btn ghost block"
+          disabled={!a || !b || a === b}
+          onClick={() => {
+            saveExclusions([...pairs, [a, b]], families)
+            setA('')
+            setB('')
+          }}
+        >
+          Добавить исключение
+        </button>
+        {check && !check.feasible && <div className="note bad">{check.reason}</div>}
+        {check?.feasible && pairs.length > 0 && <div className="note ok">Жеребьевка с такими ограничениями возможна.</div>}
+      </div>
+
+      <div className="section-title">Участники и семьи</div>
+      <div className="card list">
+        {g.members.map((m) => (
+          <div className="list-item" key={m.user_id}>
+            <Avatar name={m.name} url={m.avatar_url} size={36} />
+            <span className="grow ellipsis">{m.name}</span>
+            <input
+              className="input"
+              style={{ width: 110, minHeight: 40 }}
+              placeholder="Семья"
+              aria-label={`Семья для ${m.name}`}
+              defaultValue={families[m.user_id] ?? ''}
+              key={`${m.user_id}-${families[m.user_id] ?? ''}`}
+              onBlur={(e) => {
+                const v = e.target.value.trim() || null
+                if (v !== (families[m.user_id] ?? null)) saveExclusions(pairs, { ...families, [m.user_id]: v })
+              }}
+            />
+            {m.role !== 'organizer' && (
+              <button className="icon-btn" aria-label={`Удалить ${m.name}`} onClick={() => remove(m.user_id)}>
+                <IconTrash size={18} />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      <ErrorText error={error} />
+    </>
+  )
+}

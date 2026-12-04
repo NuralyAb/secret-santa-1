@@ -1,0 +1,57 @@
+import { NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { IconCamera, IconGift, IconHome, IconListCheck, IconMessageCircle } from '@tabler/icons-react'
+import { api } from '../../lib/api'
+import type { GroupDetail } from '../../lib/api'
+import { ErrorText, Spinner, TopBar } from '../../components/ui'
+
+export type GroupCtx = { group: GroupDetail; refetch: () => void }
+
+export function useGroup(): GroupCtx {
+  return useOutletContext<GroupCtx>()
+}
+
+export default function GroupLayout() {
+  const { id = '' } = useParams()
+  const q = useQuery({
+    queryKey: ['group', id],
+    queryFn: () => api<GroupDetail>(`/groups/${id}`),
+    refetchInterval: (query) => (query.state.data?.status === 'open' ? 15_000 : false),
+  })
+  if (q.isLoading) return <Spinner />
+  if (q.error || !q.data)
+    return (
+      <>
+        <TopBar title="Группа" back="/" />
+        <ErrorText error={q.error} />
+      </>
+    )
+  const g = q.data
+  const drawn = g.status !== 'open'
+  const tabs = [
+    { to: `/g/${id}`, label: 'Группа', icon: IconHome, end: true },
+    { to: `/g/${id}/wishlist`, label: 'Вишлист', icon: IconListCheck },
+    ...(drawn
+      ? [
+          { to: `/g/${id}/recipient`, label: 'Подопечный', icon: IconGift },
+          { to: `/g/${id}/score`, label: 'Оценка', icon: IconCamera },
+          { to: `/g/${id}/chat/santa`, label: 'Санта', icon: IconMessageCircle },
+        ]
+      : []),
+  ]
+  return (
+    <div style={{ paddingBottom: 72 }}>
+      <Outlet context={{ group: g, refetch: () => q.refetch() } satisfies GroupCtx} />
+      <nav className="tabs" aria-label="Разделы группы">
+        <div className="tabs-inner">
+          {tabs.map((t) => (
+            <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => `tab${isActive ? ' active' : ''}`}>
+              <t.icon size={22} />
+              {t.label}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+    </div>
+  )
+}
