@@ -1,0 +1,34 @@
+"""Auto draw at draw_at, gift-day reminders, photo cleanup (specs 004, 008, 013).
+
+On start it also catches up on draws that were due while the service was down.
+"""
+
+import logging
+
+from apscheduler.schedulers.background import BackgroundScheduler
+
+from .db import SessionLocal
+from .services import auto_draw_due, cleanup_photos, send_gift_reminders
+
+log = logging.getLogger("santamatch.scheduler")
+
+
+def _run(job):
+    db = SessionLocal()
+    try:
+        job(db)
+    except Exception:
+        log.exception("scheduled job %s failed", job.__name__)
+        db.rollback()
+    finally:
+        db.close()
+
+
+def start() -> BackgroundScheduler:
+    sched = BackgroundScheduler(timezone="UTC")
+    sched.add_job(_run, "interval", minutes=1, args=[auto_draw_due], id="auto_draw")
+    sched.add_job(_run, "interval", hours=1, args=[send_gift_reminders], id="reminders")
+    sched.add_job(_run, "interval", hours=1, args=[cleanup_photos], id="photos")
+    sched.start()
+    _run(auto_draw_due)  # catch up after restart
+    return sched
