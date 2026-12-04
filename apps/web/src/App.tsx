@@ -6,6 +6,7 @@ import { Spinner } from './components/ui'
 import { useAuth } from './lib/auth'
 import { RETURN_KEY } from './lib/quizStore'
 import { tg } from './lib/telegram'
+import { useLang } from './lib/i18n'
 import Home from './pages/Home'
 import Quiz from './pages/Quiz'
 import Login from './pages/Login'
@@ -47,11 +48,12 @@ function TelegramStartParam() {
 }
 
 export default function App() {
+  const lang = useLang()
   return (
     <>
       <Snow />
       <TelegramStartParam />
-      <div className="app">
+      <div className="app" key={lang}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/quiz" element={<Quiz />} />

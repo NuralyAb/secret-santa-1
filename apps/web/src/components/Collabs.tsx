@@ -5,6 +5,7 @@ import { api } from '../lib/api'
 import type { Collab } from '../lib/api'
 import { money } from '../lib/format'
 import { Bar, ErrorText } from './ui'
+import { tr } from '../lib/i18n'
 
 function CollabCard({ c, groupId, budgetMax }: { c: Collab; groupId: string; budgetMax: number }) {
   const qc = useQueryClient()
@@ -24,16 +25,16 @@ function CollabCard({ c, groupId, budgetMax }: { c: Collab; groupId: string; bud
     <div className="card stack">
       <div className="row between">
         <strong>{c.title}</strong>
-        <span className="badge">{c.mine ? 'Ваша складчина' : `для ${c.recipient_name}`}</span>
+        <span className="badge">{c.mine ? tr('Ваша складчина') : tr('для {name}', { name: c.recipient_name })}</span>
       </div>
       {c.note && <div className="small muted">{c.note}</div>}
       <Bar value={Math.min(c.collected, c.target)} total={c.target} />
       <div className="small">
-        Собрано {money(c.collected, c.currency)} из {money(c.target, c.currency)}
-        <span className="muted"> (бюджет Санты плюс взносы)</span>
+        {tr('Собрано {a} из {b}', { a: money(c.collected, c.currency), b: money(c.target, c.currency) })}
+        <span className="muted"> {tr('(бюджет Санты плюс взносы)')}</span>
       </div>
       {c.contributors.length > 0 && (
-        <div className="small muted">Скинулись: {c.contributors.map((p) => `${p.name} ${money(p.amount, c.currency)}`).join(', ')}</div>
+        <div className="small muted">{tr('Скинулись:')} {c.contributors.map((p) => `${p.name} ${money(p.amount, c.currency)}`).join(', ')}</div>
       )}
       {!c.mine && (
         <div className="row">
@@ -43,12 +44,12 @@ function CollabCard({ c, groupId, budgetMax }: { c: Collab; groupId: string; bud
             min={1}
             max={budgetMax}
             inputMode="numeric"
-            placeholder={`До ${money(budgetMax, c.currency)}`}
+            placeholder={tr('До {sum}', { sum: money(budgetMax, c.currency) })}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
-          <button className="btn pine" disabled={!amount} onClick={() => save()}>{c.my_pledge ? 'Изменить' : 'Скинуться'}</button>
-          {c.my_pledge != null && <button className="btn ghost" onClick={() => save(true)}>Отозвать</button>}
+          <button className="btn pine" disabled={!amount} onClick={() => save()}>{c.my_pledge ? tr('Изменить') : tr('Скинуться')}</button>
+          {c.my_pledge != null && <button className="btn ghost" onClick={() => save(true)}>{tr('Отозвать')}</button>}
         </div>
       )}
       <ErrorText error={error} />
@@ -63,7 +64,7 @@ export function GroupCollabs({ groupId, budgetMax }: { groupId: string; budgetMa
   if (others.length === 0) return null
   return (
     <>
-      <div className="section-title">Складчины</div>
+      <div className="section-title">{tr('Складчины')}</div>
       {others.map((c) => <CollabCard key={c.id} c={c} groupId={groupId} budgetMax={budgetMax} />)}
     </>
   )
@@ -84,7 +85,7 @@ export function MyCollab({ groupId, budgetMax, currency }: { groupId: string; bu
   if (!open)
     return (
       <button className="btn ghost block" onClick={() => setOpen(true)}>
-        <IconUsersGroup size={18} /> Предложить складчину
+        <IconUsersGroup size={18} /> {tr('Предложить складчину')}
       </button>
     )
   const create = async (e: React.FormEvent) => {
@@ -100,25 +101,25 @@ export function MyCollab({ groupId, budgetMax, currency }: { groupId: string; bu
   }
   return (
     <form className="card stack" onSubmit={create}>
-      <h3 style={{ margin: 0 }}>Складчина</h3>
+      <h3 style={{ margin: 0 }}>{tr('Складчина')}</h3>
       <p className="small muted" style={{ margin: 0 }}>
-        Другие участники увидят сбор, но не узнают, что Санта вы. Подопечный о сборе не узнает.
+        {tr('Другие участники увидят сбор, но не узнают, что Санта вы. Подопечный о сборе не узнает.')}
       </p>
-      <input className="input" required maxLength={200} placeholder="Что хотите подарить" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <input className="input" required maxLength={200} placeholder={tr('Что хотите подарить')} value={title} onChange={(e) => setTitle(e.target.value)} />
       <input
         className="input"
         type="number"
         min={1}
         max={budgetMax * 3}
         required
-        placeholder={`Цель, до ${money(budgetMax * 3, currency)}`}
+        placeholder={tr('Цель, до {sum}', { sum: money(budgetMax * 3, currency) })}
         value={target}
         onChange={(e) => setTarget(e.target.value)}
       />
-      <input className="input" maxLength={500} placeholder="Комментарий (необязательно)" value={note} onChange={(e) => setNote(e.target.value)} />
+      <input className="input" maxLength={500} placeholder={tr('Комментарий (необязательно)')} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="row">
-        <button className="btn pine grow">Открыть сбор</button>
-        <button type="button" className="btn ghost" onClick={() => setOpen(false)}>Отмена</button>
+        <button className="btn pine grow">{tr('Открыть сбор')}</button>
+        <button type="button" className="btn ghost" onClick={() => setOpen(false)}>{tr('Отмена')}</button>
       </div>
       <ErrorText error={error} />
     </form>

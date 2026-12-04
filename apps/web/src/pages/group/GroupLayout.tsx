@@ -4,6 +4,7 @@ import { IconCamera, IconGift, IconHome, IconListCheck, IconMessageCircle } from
 import { api } from '../../lib/api'
 import type { GroupDetail } from '../../lib/api'
 import { ErrorText, Spinner, TopBar } from '../../components/ui'
+import { tr } from '../../lib/i18n'
 
 export type GroupCtx = { group: GroupDetail; refetch: () => void }
 
@@ -22,27 +23,27 @@ export default function GroupLayout() {
   if (q.error || !q.data)
     return (
       <>
-        <TopBar title="Группа" back="/" />
+        <TopBar title={tr('Группа')} back="/" />
         <ErrorText error={q.error} />
       </>
     )
   const g = q.data
   const drawn = g.status !== 'open'
   const tabs = [
-    { to: `/g/${id}`, label: 'Группа', icon: IconHome, end: true },
-    { to: `/g/${id}/wishlist`, label: 'Вишлист', icon: IconListCheck },
+    { to: `/g/${id}`, label: tr('Группа'), icon: IconHome, end: true },
+    { to: `/g/${id}/wishlist`, label: tr('Вишлист'), icon: IconListCheck },
     ...(drawn
       ? [
-          { to: `/g/${id}/recipient`, label: 'Подопечный', icon: IconGift },
-          { to: `/g/${id}/score`, label: 'Оценка', icon: IconCamera },
-          { to: `/g/${id}/chat/santa`, label: 'Санта', icon: IconMessageCircle },
+          { to: `/g/${id}/recipient`, label: tr('Подопечный'), icon: IconGift },
+          { to: `/g/${id}/score`, label: tr('Оценка'), icon: IconCamera },
+          { to: `/g/${id}/chat/santa`, label: tr('Санта'), icon: IconMessageCircle },
         ]
       : []),
   ]
   return (
     <div style={{ paddingBottom: 72 }}>
       <Outlet context={{ group: g, refetch: () => q.refetch() } satisfies GroupCtx} />
-      <nav className="tabs" aria-label="Разделы группы">
+      <nav className="tabs" aria-label={tr('Разделы группы')}>
         <div className="tabs-inner">
           {tabs.map((t) => (
             <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => `tab${isActive ? ' active' : ''}`}>

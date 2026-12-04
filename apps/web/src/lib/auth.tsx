@@ -4,6 +4,7 @@ import { api, tokenStore } from './api'
 import type { Me, TokenOut } from './api'
 import { tg } from './telegram'
 import { QUIZ_KEY } from './quizStore'
+import { currentLang } from './i18n'
 
 type AuthState = {
   me: Me | null
@@ -36,7 +37,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     try {
-      setMe(await api<Me>('/me'))
+      let m = await api<Me>('/me')
+      if (m.locale !== currentLang()) {
+        // the device language wins; the server needs it for notifications and quick questions
+        m = await api<Me>('/me', { method: 'PATCH', body: { locale: currentLang() } }).catch(() => m)
+      }
+      setMe(m)
     } catch {
       tokenStore.clear()
       setMe(null)

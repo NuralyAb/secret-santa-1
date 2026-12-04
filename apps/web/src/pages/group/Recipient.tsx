@@ -13,6 +13,7 @@ import { MyCollab } from '../../components/Collabs'
 import { SantaDelivery } from '../../components/Delivery'
 import { Handover } from '../../components/Handover'
 import { useGroup } from './GroupLayout'
+import { tr } from '../../lib/i18n'
 
 export default function RecipientPage() {
   const { group: g } = useGroup()
@@ -50,7 +51,7 @@ export default function RecipientPage() {
   if (q.error || !q.data)
     return (
       <>
-        <TopBar title="Подопечный" back={`/g/${g.id}`} />
+        <TopBar title={tr('Подопечный')} back={`/g/${g.id}`} />
         <ErrorText error={q.error} />
       </>
     )
@@ -59,30 +60,30 @@ export default function RecipientPage() {
 
   return (
     <>
-      <TopBar title="Вы дарите" back={`/g/${g.id}`} />
+      <TopBar title={tr('Вы дарите')} back={`/g/${g.id}`} />
       <div className="hero row" style={{ gap: 14 }}>
         <Avatar name={r.name} url={r.avatar_url} size={56} />
         <div className="grow">
           <h2 style={{ margin: 0 }}>{r.name}</h2>
-          <div className="small">Бюджет: <strong>{budget(r.budget_min, r.pooled_budget_max, r.currency)}</strong></div>
-          {r.pooled_budget_max > r.budget_max && <div className="small muted">с учетом складчины</div>}
+          <div className="small">{tr('Бюджет:')} <strong>{budget(r.budget_min, r.pooled_budget_max, r.currency)}</strong></div>
+          {r.pooled_budget_max > r.budget_max && <div className="small muted">{tr('с учетом складчины')}</div>}
         </div>
       </div>
 
       <div className="row" style={{ marginBottom: 12 }}>
         <Link className="btn pine grow" to={`/g/${g.id}/chat/recipient`}>
-          <IconMessageCircle size={18} /> Написать анонимно
+          <IconMessageCircle size={18} /> {tr('Написать анонимно')}
         </Link>
         <Link className="btn outline grow" to={`/g/${g.id}/score`}>
-          <IconCamera size={18} /> Оценить подарок
+          <IconCamera size={18} /> {tr('Оценить подарок')}
         </Link>
       </div>
       <div className="row">
         <button className={`btn grow ${r.bought ? 'ghost' : 'primary'}`} onClick={() => toggle('bought', r.bought)}>
-          {r.bought ? 'Куплен. Отменить' : 'Я купил подарок'}
+          {r.bought ? tr('Куплен. Отменить') : tr('Я купил подарок')}
         </button>
         <button className={`btn grow ${r.wrapped ? 'ghost' : 'pine'}`} disabled={!r.bought} onClick={() => toggle('wrapped', r.wrapped)}>
-          {r.wrapped ? 'Упакован. Отменить' : 'Упаковал'}
+          {r.wrapped ? tr('Упакован. Отменить') : tr('Упаковал')}
         </button>
       </div>
 
@@ -90,9 +91,9 @@ export default function RecipientPage() {
         <Checklist groupId={g.id} />
       </div>
 
-      <div className="section-title">Вишлист</div>
+      <div className="section-title">{tr('Вишлист')}</div>
       {wl.items.length === 0 ? (
-        <div className="card muted">Вишлист пуст. Спросите в анонимном чате или посмотрите подсказки ниже.</div>
+        <div className="card muted">{tr('Вишлист пуст. Спросите в анонимном чате или посмотрите подсказки ниже.')}</div>
       ) : (
         <div className="card list">
           {wl.items.map((it) => (
@@ -102,14 +103,14 @@ export default function RecipientPage() {
                 <div className="row" style={{ gap: 6 }}>
                   <strong>{it.title}</strong>
                   {it.url && (
-                    <a href={it.url} target="_blank" rel="noreferrer" aria-label="Открыть ссылку">
+                    <a href={it.url} target="_blank" rel="noreferrer" aria-label={tr('Открыть ссылку')}>
                       <IconExternalLink size={16} />
                     </a>
                   )}
                 </div>
                 <div className="row small muted wrap" style={{ gap: 6 }}>
                   {it.price != null && <span>{money(it.price, r.currency)}</span>}
-                  {it.over_budget && <span className="badge red">Выше бюджета</span>}
+                  {it.over_budget && <span className="badge red">{tr('Выше бюджета')}</span>}
                   {it.comment && <span>{it.comment}</span>}
                 </div>
               </div>
@@ -119,21 +120,21 @@ export default function RecipientPage() {
       )}
       {(wl.do_not_give || wl.sizes) && (
         <div className="card stack small">
-          {wl.do_not_give && <div><strong>Не дарить:</strong> {wl.do_not_give}</div>}
-          {wl.sizes && <div><strong>Размеры:</strong> {wl.sizes}</div>}
+          {wl.do_not_give && <div><strong>{tr('Не дарить:')}</strong> {wl.do_not_give}</div>}
+          {wl.sizes && <div><strong>{tr('Размеры:')}</strong> {wl.sizes}</div>}
         </div>
       )}
 
       {r.gift_profile ? (
-        <ProfileCard card={r.gift_profile} title="Подсказка из анкеты" />
+        <ProfileCard card={r.gift_profile} title={tr('Подсказка из анкеты')} />
       ) : (
-        <div className="card muted small">Подопечный не прошел анкету или скрыл профиль.</div>
+        <div className="card muted small">{tr('Подопечный не прошел анкету или скрыл профиль.')}</div>
       )}
 
-      <div className="section-title">Идеи в рамках бюджета</div>
+      <div className="section-title">{tr('Идеи в рамках бюджета')}</div>
       {!ideas && (
         <button className="btn ghost block" disabled={ideasBusy} onClick={loadIdeas}>
-          <IconBulb size={18} /> {ideasBusy ? 'Подбираем...' : 'Подобрать идеи'}
+          <IconBulb size={18} /> {ideasBusy ? tr('Подбираем...') : tr('Подобрать идеи')}
         </button>
       )}
       {ideas?.map((i) => (
@@ -146,7 +147,7 @@ export default function RecipientPage() {
         </div>
       ))}
 
-      <div className="section-title">Как вручить</div>
+      <div className="section-title">{tr('Как вручить')}</div>
       <MyCollab groupId={g.id} budgetMax={r.budget_max} currency={r.currency} />
       <div style={{ height: 12 }} />
       <SantaDelivery groupId={g.id} />

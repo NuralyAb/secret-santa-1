@@ -2,17 +2,18 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { IconChevronLeft } from '@tabler/icons-react'
 import { API_URL } from '../lib/api'
+import { tr } from '../lib/i18n'
 
 export function TopBar({ title, back, right }: { title: string; back?: string | true; right?: ReactNode }) {
   const navigate = useNavigate()
   return (
     <header className="topbar">
       {back === true ? (
-        <button className="icon-btn" onClick={() => navigate(-1)} aria-label="Назад">
+        <button className="icon-btn" onClick={() => navigate(-1)} aria-label={tr('Назад')}>
           <IconChevronLeft />
         </button>
       ) : back ? (
-        <Link className="icon-btn" to={back} aria-label="Назад">
+        <Link className="icon-btn" to={back} aria-label={tr('Назад')}>
           <IconChevronLeft />
         </Link>
       ) : null}
@@ -38,12 +39,12 @@ export function Avatar({ name, url, size = 40, secret }: { name: string; url?: s
 }
 
 export function Spinner() {
-  return <div className="spinner" role="status" aria-label="Загрузка" />
+  return <div className="spinner" role="status" aria-label={tr('Загрузка')} />
 }
 
 export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null
-  const msg = error instanceof Error ? error.message : String(error)
+  const msg = tr(error instanceof Error ? error.message : String(error))
   return <p className="error">{msg}</p>
 }
 

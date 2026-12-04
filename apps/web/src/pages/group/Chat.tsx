@@ -7,6 +7,7 @@ import type { ChatMessage, QuickQuestion, SpoilerCheck } from '../../lib/api'
 import { time } from '../../lib/format'
 import { ErrorText, TopBar } from '../../components/ui'
 import { useGroup } from './GroupLayout'
+import { currentLang, tr } from '../../lib/i18n'
 
 /** Spec 006: two chats per person. "recipient": I am the Santa. "santa": I talk to my Santa.
  *  N3: quick questions with one-tap answers. N12: spoiler check before a Santa sends. */
@@ -25,7 +26,7 @@ export default function Chat() {
   const lastId = useRef(0)
   const bottom = useRef<HTMLDivElement>(null)
   const questions = useQuery({
-    queryKey: ['chat-questions'],
+    queryKey: ['chat-questions', currentLang()],
     queryFn: () => api<{ questions: QuickQuestion[] }>('/chat/questions'),
     enabled: iAmSanta,
   })
@@ -123,10 +124,10 @@ export default function Chat() {
     }
   }
 
-  const title = iAmSanta ? 'Чат с подопечным' : 'Чат с моим Сантой'
+  const title = iAmSanta ? tr('Чат с подопечным') : tr('Чат с моим Сантой')
   const hint = iAmSanta
-    ? 'Подопечный не знает, кто вы. Перед отправкой мы проверим, не выдает ли вас сообщение.'
-    : 'Ваш Санта анонимен. Отвечайте на его вопросы, чтобы он угадал с подарком.'
+    ? tr('Подопечный не знает, кто вы. Перед отправкой мы проверим, не выдает ли вас сообщение.')
+    : tr('Ваш Санта анонимен. Отвечайте на его вопросы, чтобы он угадал с подарком.')
   const asked = new Set(messages.filter((m) => m.kind === 'question').map((m) => m.payload?.key))
 
   return (
@@ -134,11 +135,11 @@ export default function Chat() {
       <TopBar title={title} back={iAmSanta ? `/g/${g.id}/recipient` : `/g/${g.id}`} />
       <div className="note small">{hint}</div>
       <div className="chat" style={{ paddingBottom: iAmSanta ? 130 : 80 }}>
-        {messages.length === 0 && <p className="muted center small">Сообщений пока нет</p>}
+        {messages.length === 0 && <p className="muted center small">{tr('Сообщений пока нет')}</p>}
         {messages.map((m) => (
           <div key={m.id} className={`bubble${m.mine ? ' mine' : ''}`}>
-            {m.kind === 'question' && <span className="tag">Вопрос</span>}
-            {m.kind === 'answer' && <span className="tag">Ответ</span>}
+            {m.kind === 'question' && <span className="tag">{tr('Вопрос')}</span>}
+            {m.kind === 'answer' && <span className="tag">{tr('Ответ')}</span>}
             {m.body}
             {m.kind === 'question' && m.payload?.answer && m.mine && (
               <div style={{ marginTop: 6, fontWeight: 700 }}>{m.payload.answer}</div>
@@ -164,7 +165,7 @@ export default function Chat() {
                     }}
                   >
                     <input className="input" autoFocus maxLength={200} value={freeText} onChange={(e) => setFreeText(e.target.value)} />
-                    <button className="btn pine sm">Ответить</button>
+                    <button className="btn pine sm">{tr('Ответить')}</button>
                   </form>
                 )}
               </>
@@ -182,24 +183,24 @@ export default function Chat() {
             <div className="row" style={{ alignItems: 'flex-start' }}>
               <IconAlertTriangle size={18} style={{ flex: 'none', marginTop: 2 }} />
               <div className="grow">
-                <strong>Сообщение может вас выдать</strong>
+                <strong>{tr('Сообщение может вас выдать')}</strong>
                 <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
                   {warning.reasons.map((r) => <li key={r}>{r}</li>)}
                 </ul>
-                {warning.suggestion && <div style={{ marginTop: 6 }}>Вариант: {warning.suggestion}</div>}
+                {warning.suggestion && <div style={{ marginTop: 6 }}>{tr('Вариант:')} {warning.suggestion}</div>}
               </div>
             </div>
             <div className="row wrap" style={{ marginTop: 8 }}>
-              <button className="btn ghost sm" onClick={() => setWarning(null)}>Исправить</button>
+              <button className="btn ghost sm" onClick={() => setWarning(null)}>{tr('Исправить')}</button>
               {warning.suggestion && (
-                <button className="btn pine sm" onClick={() => { setText(warning.suggestion!); setWarning(null) }}>Взять вариант</button>
+                <button className="btn pine sm" onClick={() => { setText(warning.suggestion!); setWarning(null) }}>{tr('Взять вариант')}</button>
               )}
-              <button className="btn ghost sm" onClick={() => sendText(true)}>Отправить все равно</button>
+              <button className="btn ghost sm" onClick={() => sendText(true)}>{tr('Отправить все равно')}</button>
             </div>
           </div>
         )}
         {iAmSanta && questions.data && (
-          <div className="quick" aria-label="Быстрые вопросы">
+          <div className="quick" aria-label={tr('Быстрые вопросы')}>
             {questions.data.questions.filter((q) => !asked.has(q.key)).map((q) => (
               <button key={q.key} className="chip" onClick={() => ask(q.key)}>{q.text}</button>
             ))}
@@ -215,15 +216,15 @@ export default function Chat() {
           <input
             className="input grow"
             maxLength={1000}
-            placeholder="Сообщение"
+            placeholder={tr('Сообщение')}
             value={text}
             onChange={(e) => {
               setText(e.target.value)
               setWarning(null)
             }}
-            aria-label="Сообщение"
+            aria-label={tr('Сообщение')}
           />
-          <button className="btn primary" aria-label="Отправить" disabled={!text.trim() || busy}>
+          <button className="btn primary" aria-label={tr('Отправить')} disabled={!text.trim() || busy}>
             <IconSend size={20} />
           </button>
         </form>

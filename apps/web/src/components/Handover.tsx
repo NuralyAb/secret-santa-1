@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { IconPrinter, IconQrcode } from '@tabler/icons-react'
 import { api } from '../lib/api'
 import { ErrorText } from './ui'
+import { tr } from '../lib/i18n'
 
 /** Spec 027 (N13): a QR code to stick on the gift. Scanning it marks the gift received. */
 export function Handover({ groupId }: { groupId: string }) {
@@ -25,7 +26,7 @@ export function Handover({ groupId }: { groupId: string }) {
     if (!w || !svg) return
     w.document.write(
       `<html><body style="font-family:system-ui;text-align:center;padding:24px"><div style="width:260px;margin:0 auto">${svg}</div>` +
-        '<p>Отсканируй, когда откроешь подарок</p><p style="color:#666">SantaMatch</p></body></html>',
+        `<p>${tr('Отсканируй, когда откроешь подарок')}</p><p style="color:#666">SantaMatch</p></body></html>`,
     )
     w.document.close()
     w.focus()
@@ -36,22 +37,22 @@ export function Handover({ groupId }: { groupId: string }) {
     <div className="card stack">
       <div className="row">
         <IconQrcode className="accent" />
-        <h3 style={{ margin: 0 }}>QR-код на подарок</h3>
+        <h3 style={{ margin: 0 }}>{tr('QR-код на подарок')}</h3>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Наклейте код на подарок. Подопечный отсканирует его, подарок отметится полученным, а ваше имя останется в секрете.
+        {tr('Наклейте код на подарок. Подопечный отсканирует его, подарок отметится полученным, а ваше имя останется в секрете.')}
       </p>
       {svg ? (
         <>
           <div className="qr" dangerouslySetInnerHTML={{ __html: svg }} />
           <div className="row">
-            <button className="btn pine grow" onClick={print}><IconPrinter size={18} /> Распечатать</button>
-            <button className="btn ghost" onClick={make}>Новый код</button>
+            <button className="btn pine grow" onClick={print}><IconPrinter size={18} /> {tr('Распечатать')}</button>
+            <button className="btn ghost" onClick={make}>{tr('Новый код')}</button>
           </div>
-          <p className="small muted" style={{ margin: 0 }}>Новый код отменяет предыдущий.</p>
+          <p className="small muted" style={{ margin: 0 }}>{tr('Новый код отменяет предыдущий.')}</p>
         </>
       ) : (
-        <button className="btn ghost block" onClick={make}>Сделать QR-код</button>
+        <button className="btn ghost block" onClick={make}>{tr('Сделать QR-код')}</button>
       )}
       <ErrorText error={error} />
     </div>

@@ -1,21 +1,22 @@
+import { intlLocale } from './i18n'
 const CURRENCY: Record<string, string> = { KZT: '₸', RUB: '₽', USD: '$', EUR: '€' }
 
 export function money(value: number, currency = 'KZT'): string {
-  const n = new Intl.NumberFormat('ru-RU').format(value)
+  const n = new Intl.NumberFormat(intlLocale()).format(value)
   return `${n} ${CURRENCY[currency] ?? currency}`
 }
 
 export function budget(min: number, max: number, currency: string): string {
   if (min === max) return money(max, currency)
-  return `${new Intl.NumberFormat('ru-RU').format(min)} - ${money(max, currency)}`
+  return `${new Intl.NumberFormat(intlLocale()).format(min)} - ${money(max, currency)}`
 }
 
 export function date(iso: string): string {
-  return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(new Date(iso))
+  return new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'long' }).format(new Date(iso))
 }
 
 export function dateTime(iso: string): string {
-  return new Intl.DateTimeFormat('ru-RU', {
+  return new Intl.DateTimeFormat(intlLocale(), {
     day: 'numeric',
     month: 'long',
     hour: '2-digit',
@@ -24,7 +25,7 @@ export function dateTime(iso: string): string {
 }
 
 export function time(iso: string): string {
-  return new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+  return new Intl.DateTimeFormat(intlLocale(), { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 }
 
 export function daysUntil(iso: string): number {

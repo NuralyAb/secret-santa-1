@@ -5,6 +5,7 @@ import { api, API_URL, tokenStore } from '../../lib/api'
 import type { Feed, RevealPair } from '../../lib/api'
 import { Avatar, ErrorText, Spinner, TopBar } from '../../components/ui'
 import { useGroup } from './GroupLayout'
+import { tr } from '../../lib/i18n'
 
 type Vote = { yes: number; no: number; total: number; revealed: boolean }
 
@@ -33,25 +34,25 @@ function FeedList({ groupId }: { groupId: string }) {
   if (!q.data) return null
   return (
     <>
-      <div className="section-title">Лента подарков</div>
+      <div className="section-title">{tr('Лента подарков')}</div>
       {q.data.items.map((it) => {
         const winner = q.data!.winner === it.giver.user_id
         return (
           <div key={it.giver.user_id} className={`card${winner ? ' winner' : ''}`}>
             {winner && (
               <div className="badge gold" style={{ marginBottom: 8 }}>
-                <IconTrophy size={14} /> Лучший подарок группы
+                <IconTrophy size={14} /> {tr('Лучший подарок группы')}
               </div>
             )}
             <div className="row">
               <Avatar name={it.giver.name} url={it.giver.avatar_url} size={36} />
               <div className="grow small">
-                <strong>{it.giver.name}</strong> подарил(а) <strong>{it.receiver.name}</strong>
+                <strong>{it.giver.name}</strong> {tr('подарил(а)')} <strong>{it.receiver.name}</strong>
                 {it.detected_item && <div className="muted">{it.detected_item}</div>}
               </div>
               {it.score != null && <span className="badge">{it.score} / 100</span>}
             </div>
-            {it.photo_url && <FeedPhoto path={it.photo_url} alt={it.detected_item ?? 'Подарок'} />}
+            {it.photo_url && <FeedPhoto path={it.photo_url} alt={it.detected_item ?? tr('Подарок')} />}
             <div className="react" style={{ marginTop: 10 }}>
               {REACTIONS.map(({ key, icon: Icon, label }) => {
                 const on = it.my_reactions.includes(key)
@@ -59,7 +60,7 @@ function FeedList({ groupId }: { groupId: string }) {
                   <button
                     key={key}
                     className={on ? 'on' : ''}
-                    aria-label={label}
+                    aria-label={tr(label)}
                     aria-pressed={on}
                     onClick={() => run(() => api(`/groups/${groupId}/feed/${it.giver.user_id}/reactions/${key}`, { method: on ? 'DELETE' : 'POST' }))}
                   >
@@ -72,7 +73,7 @@ function FeedList({ groupId }: { groupId: string }) {
                   className={q.data!.my_best === it.giver.user_id ? 'on' : ''}
                   onClick={() => run(() => api(`/groups/${groupId}/feed/best`, { method: 'PUT', body: { giver_id: it.giver.user_id } }))}
                 >
-                  <IconTrophy size={16} /> {q.data!.my_best === it.giver.user_id ? 'Ваш голос' : 'Лучший'} {it.best_votes || ''}
+                  <IconTrophy size={16} /> {q.data!.my_best === it.giver.user_id ? tr('Ваш голос') : tr('Лучший')} {it.best_votes || ''}
                 </button>
               )}
             </div>
@@ -129,22 +130,22 @@ export default function Reveal() {
   if (!revealed) {
     return (
       <>
-        <TopBar title="Раскрытие" back={`/g/${g.id}`} />
+        <TopBar title={tr('Раскрытие')} back={`/g/${g.id}`} />
         <div className="hero">
-          <h2>Раскрыть, кто кому дарил?</h2>
-          <p>Имена откроются, если за это проголосует больше половины группы.</p>
+          <h2>{tr('Раскрыть, кто кому дарил?')}</h2>
+          <p>{tr('Имена откроются, если за это проголосует больше половины группы.')}</p>
           {g.reveal_vote_open ? (
             <div className="row">
-              <button className="btn primary grow" onClick={() => cast(true)}>Да, раскрыть</button>
-              <button className="btn ghost grow" onClick={() => cast(false)}>Нет</button>
+              <button className="btn primary grow" onClick={() => cast(true)}>{tr('Да, раскрыть')}</button>
+              <button className="btn ghost grow" onClick={() => cast(false)}>{tr('Нет')}</button>
             </div>
           ) : (
-            <p className="small">Голосование еще не началось.</p>
+            <p className="small">{tr('Голосование еще не началось.')}</p>
           )}
         </div>
         {vote && (
           <div className="note">
-            Голоса: за {vote.yes}, против {vote.no}, всего участников {vote.total}.
+            {tr('Голоса: за {yes}, против {no}, всего участников {total}.', { yes: vote.yes, no: vote.no, total: vote.total })}
           </div>
         )}
         <ErrorText error={error} />
@@ -157,7 +158,7 @@ export default function Reveal() {
   const n = list.length
   return (
     <>
-      <TopBar title="Кто кому дарил" back={`/g/${g.id}`} />
+      <TopBar title={tr('Кто кому дарил')} back={`/g/${g.id}`} />
       <div className="circle" aria-hidden>
         {list.map((p, i) => {
           const angle = (i / Math.max(n, 1)) * Math.PI * 2 - Math.PI / 2

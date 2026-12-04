@@ -5,6 +5,7 @@ import type { TokenOut } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { RETURN_KEY } from '../lib/quizStore'
 import { ErrorText, Field, Spinner, TopBar } from '../components/ui'
+import { tr } from '../lib/i18n'
 
 type Mode = 'login' | 'register' | 'code'
 
@@ -86,7 +87,7 @@ export default function Login() {
   if (loading) return <Spinner />
 
   const emailField = (
-    <Field label="Почта">
+    <Field label={tr('Почта')}>
       <input
         className="input"
         type="email"
@@ -102,26 +103,26 @@ export default function Login() {
 
   return (
     <>
-      <TopBar title={mode === 'register' ? 'Регистрация' : 'Вход'} back="/" />
+      <TopBar title={mode === 'register' ? tr('Регистрация') : tr('Вход')} back="/" />
       <div className="card">
         <div className="seg" role="tablist">
           <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'on' : ''} onClick={() => switchMode('login')}>
-            Вход
+            {tr('Вход')}
           </button>
           <button type="button" role="tab" aria-selected={mode === 'register'} className={mode === 'register' ? 'on' : ''} onClick={() => switchMode('register')}>
-            Регистрация
+            {tr('Регистрация')}
           </button>
         </div>
 
         {mode !== 'code' && (
           <form className="stack" onSubmit={submitPassword}>
             {mode === 'register' && (
-              <Field label="Имя, которое увидят участники">
+              <Field label={tr('Имя, которое увидят участники')}>
                 <input className="input" required maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
               </Field>
             )}
             {emailField}
-            <Field label="Пароль" hint={mode === 'register' ? 'Минимум 8 символов' : undefined}>
+            <Field label={tr('Пароль')} hint={mode === 'register' ? tr('Минимум 8 символов') : undefined}>
               <input
                 className="input"
                 type="password"
@@ -134,10 +135,10 @@ export default function Login() {
               />
             </Field>
             <button className="btn primary block" disabled={busy}>
-              {mode === 'register' ? 'Создать аккаунт' : 'Войти'}
+              {mode === 'register' ? tr('Создать аккаунт') : tr('Войти')}
             </button>
             <button type="button" className="link-btn" onClick={() => switchMode('code')}>
-              {mode === 'register' ? 'Войти по коду из письма' : 'Забыли пароль? Войти по коду из письма'}
+              {mode === 'register' ? tr('Войти по коду из письма') : tr('Забыли пароль? Войти по коду из письма')}
             </button>
           </form>
         )}
@@ -145,19 +146,19 @@ export default function Login() {
         {mode === 'code' && !sent && (
           <form className="stack" onSubmit={startCode}>
             <p className="muted small" style={{ margin: 0 }}>
-              Пришлем код на почту. После входа пароль можно задать в профиле.
+              {tr('Пришлем код на почту. После входа пароль можно задать в профиле.')}
             </p>
             {emailField}
-            <button className="btn primary block" disabled={busy || !email}>Получить код</button>
+            <button className="btn primary block" disabled={busy || !email}>{tr('Получить код')}</button>
           </form>
         )}
 
         {mode === 'code' && sent && (
           <form className="stack" onSubmit={verifyCode}>
             <p className="muted" style={{ margin: 0 }}>
-              Мы отправили код на <strong>{email}</strong>. Можно также открыть ссылку из письма.
+              {tr('Мы отправили код на')} <strong>{email}</strong>{tr('. Можно также открыть ссылку из письма.')}
             </p>
-            <Field label="Код из письма">
+            <Field label={tr('Код из письма')}>
               <input
                 className="input code-input"
                 inputMode="numeric"
@@ -167,13 +168,13 @@ export default function Login() {
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
               />
             </Field>
-            <button className="btn primary block" disabled={busy || code.length !== 6}>Войти</button>
-            <button type="button" className="btn ghost block" onClick={() => setSent(false)}>Другая почта</button>
+            <button className="btn primary block" disabled={busy || code.length !== 6}>{tr('Войти')}</button>
+            <button type="button" className="btn ghost block" onClick={() => setSent(false)}>{tr('Другая почта')}</button>
           </form>
         )}
         <ErrorText error={error} />
       </div>
-      <p className="small muted center">В Telegram вход происходит автоматически.</p>
+      <p className="small muted center">{tr('В Telegram вход происходит автоматически.')}</p>
     </>
   )
 }

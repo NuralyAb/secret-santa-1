@@ -7,6 +7,7 @@ import { budget, dateTime, money } from '../../lib/format'
 import { haptic } from '../../lib/telegram'
 import { ErrorText, TopBar } from '../../components/ui'
 import { useGroup } from './GroupLayout'
+import { tr } from '../../lib/i18n'
 
 const CRITERION: Record<string, string> = {
   wishlist: 'Совпадение с вишлистом',
@@ -29,13 +30,13 @@ function ScoreView({ s, currency }: { s: GiftScore; currency: string }) {
       <div className="score-ring" style={{ '--v': s.score, '--c': LEVEL_COLOR[s.level] } as React.CSSProperties}>
         <div>{s.score}</div>
       </div>
-      <h3 className="center" style={{ margin: 0 }}>{s.level_label}</h3>
+      <h3 className="center" style={{ margin: 0 }}>{tr(s.level_label)}</h3>
       <p className="center muted small" style={{ marginTop: 4 }}>
-        Модель видит: {s.detected_item}
+        {tr('Модель видит:')} {s.detected_item}
         {s.price_used != null && (
           <>
             {' '}
-            · {money(s.price_used, currency)} {s.price_source === 'estimate' ? '(оценка)' : ''}
+            · {money(s.price_used, currency)} {s.price_source === 'estimate' ? tr('(оценка)') : ''}
           </>
         )}
       </p>
@@ -44,12 +45,12 @@ function ScoreView({ s, currency }: { s: GiftScore; currency: string }) {
           <IconAlertTriangle size={18} /> {w}
         </div>
       ))}
-      <div className="section-title">Почему такой балл</div>
+      <div className="section-title">{tr('Почему такой балл')}</div>
       <div className="stack">
         {s.criteria.map((c) => (
           <div key={c.key}>
             <div className="row between small">
-              <strong>{CRITERION[c.key] ?? c.key}</strong>
+              <strong>{tr(CRITERION[c.key] ?? c.key)}</strong>
               <span>{Math.round(c.points)} / {c.weight}</span>
             </div>
             <div className="progress" style={{ margin: '6px 0' }}>
@@ -61,13 +62,13 @@ function ScoreView({ s, currency }: { s: GiftScore; currency: string }) {
       </div>
       {s.risks.length > 0 && (
         <>
-          <div className="section-title">Риски</div>
+          <div className="section-title">{tr('Риски')}</div>
           <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{s.risks.map((r) => <li key={r}>{r}</li>)}</ul>
         </>
       )}
       {s.tips.length > 0 && (
         <>
-          <div className="section-title">Как улучшить</div>
+          <div className="section-title">{tr('Как улучшить')}</div>
           <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{s.tips.map((t) => <li key={t}>{t}</li>)}</ul>
         </>
       )}
@@ -125,9 +126,9 @@ export default function Score() {
 
   return (
     <>
-      <TopBar title="Оценка подарка" back={`/g/${g.id}/recipient`} />
+      <TopBar title={tr('Оценка подарка')} back={`/g/${g.id}/recipient`} />
       <p className="muted small" style={{ marginTop: 0 }}>
-        Сфотографируйте подарок, модель сравнит его с вишлистом, профилем подопечного и бюджетом группы ({budget(g.budget_min, g.budget_max, g.currency)}).
+        {tr('Сфотографируйте подарок, модель сравнит его с вишлистом, профилем подопечного и бюджетом группы ({budget}).', { budget: budget(g.budget_min, g.budget_max, g.currency) })}
       </p>
 
       <div className="card stack">
@@ -135,11 +136,11 @@ export default function Score() {
           <div className="thumbs">
             {previews.map((src, i) => (
               <div key={src} style={{ position: 'relative' }}>
-                <img src={src} alt={`Фото ${i + 1}`} style={{ width: '100%' }} />
+                <img src={src} alt={tr('Фото {n}', { n: i + 1 })} style={{ width: '100%' }} />
                 <button
                   className="icon-btn"
                   style={{ position: 'absolute', top: 4, right: 4, background: '#fff' }}
-                  aria-label="Убрать фото"
+                  aria-label={tr('Убрать фото')}
                   onClick={() => setFiles((f) => f.filter((_, j) => j !== i))}
                 >
                   <IconX size={16} />
@@ -151,7 +152,7 @@ export default function Score() {
         {files.length < 3 && (
           <label className="drop">
             <IconCamera size={32} />
-            <span>{files.length ? 'Добавить еще фото' : 'Сфотографировать или выбрать до 3 фото'}</span>
+            <span>{files.length ? tr('Добавить еще фото') : tr('Сфотографировать или выбрать до 3 фото')}</span>
             <input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => pick(e.target.files)} />
           </label>
         )}
@@ -160,16 +161,16 @@ export default function Score() {
           type="number"
           min={0}
           inputMode="numeric"
-          placeholder={`Цена, ${g.currency} (если не указать, модель оценит сама)`}
+          placeholder={tr('Цена, {cur} (если не указать, модель оценит сама)', { cur: g.currency })}
           value={price}
           onChange={(e) => setPrice(e.target.value)}
         />
         <label className="row small">
           <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
-          Показать это фото на раскрытии Сант
+          {tr('Показать это фото на раскрытии Сант')}
         </label>
         <button className="btn primary block" disabled={busy || files.length === 0} onClick={submit}>
-          {busy ? 'Модель смотрит на подарок...' : 'Оценить'}
+          {busy ? tr('Модель смотрит на подарок...') : tr('Оценить')}
         </button>
         <ErrorText error={error} />
       </div>
@@ -178,7 +179,7 @@ export default function Score() {
 
       {past.length > 0 && (
         <>
-          <div className="section-title">Прошлые оценки</div>
+          <div className="section-title">{tr('Прошлые оценки')}</div>
           {past.map((s) => (
             <details className="card" key={s.id}>
               <summary className="row between" style={{ cursor: 'pointer' }}>

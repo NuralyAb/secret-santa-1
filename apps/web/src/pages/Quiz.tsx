@@ -8,6 +8,7 @@ import { QUIZ_KEY } from '../lib/quizStore'
 import { QUESTION_TEXT } from '../lib/texts'
 import { Bar, ErrorText, Spinner, TopBar } from '../components/ui'
 import { ProfileCard } from '../components/ProfileCard'
+import { tr } from '../lib/i18n'
 
 type Answers = Record<string, string | string[]>
 
@@ -39,13 +40,13 @@ export default function Quiz() {
   if (result) {
     return (
       <>
-        <TopBar title="Ваш подарочный тип" back="/" />
-        <ProfileCard card={result} title="Ваш тип" />
-        <p className="muted small">Санта увидит этот профиль как подсказку. Скрыть или пройти заново можно в профиле.</p>
+        <TopBar title={tr('Ваш подарочный тип')} back="/" />
+        <ProfileCard card={result} title={tr('Ваш тип')} />
+        <p className="muted small">{tr('Санта увидит этот профиль как подсказку. Скрыть или пройти заново можно в профиле.')}</p>
         {me ? (
-          <button className="btn primary block" onClick={() => navigate('/')}>Готово</button>
+          <button className="btn primary block" onClick={() => navigate('/')}>{tr('Готово')}</button>
         ) : (
-          <Link className="btn primary block" to="/login">Сохранить и войти</Link>
+          <Link className="btn primary block" to="/login">{tr('Сохранить и войти')}</Link>
         )}
       </>
     )
@@ -90,16 +91,16 @@ export default function Quiz() {
   const last = step === questions.length - 1
   return (
     <>
-      <TopBar title={`Вопрос ${step + 1} из ${questions.length}`} back="/" />
+      <TopBar title={tr('Вопрос {n} из {total}', { n: step + 1, total: questions.length })} back="/" />
       <Bar value={step + 1} total={questions.length} tone="red" />
-      <h2 style={{ margin: '20px 0 4px' }}>{text.title}</h2>
-      {text.hint && <p className="muted" style={{ marginTop: 0 }}>{text.hint}</p>}
+      <h2 style={{ margin: '20px 0 4px' }}>{tr(text.title)}</h2>
+      {text.hint && <p className="muted" style={{ marginTop: 0 }}>{tr(text.hint)}</p>}
 
       <div className="stack" style={{ marginTop: 16 }}>
         {cur.type === 'single' &&
           cur.options?.map((o) => (
             <button key={o} className={`option${value === o ? ' on' : ''}`} onClick={() => setSingle(o)}>
-              {text.options[o]}
+              {tr(text.options[o])}
             </button>
           ))}
         {cur.type === 'multi' && (
@@ -110,7 +111,7 @@ export default function Quiz() {
                 className={`chip${Array.isArray(value) && value.includes(o) ? ' on' : ''}`}
                 onClick={() => toggleMulti(o)}
               >
-                {text.options[o]}
+                {tr(text.options[o])}
               </button>
             ))}
           </div>
@@ -118,7 +119,7 @@ export default function Quiz() {
         {cur.extra_text && (
           <input
             className="input"
-            placeholder="Аллергии, если есть"
+            placeholder={tr('Аллергии, если есть')}
             maxLength={200}
             value={(answers[cur.extra_text] as string) ?? ''}
             onChange={(e) => setAnswers((a) => ({ ...a, [cur.extra_text!]: e.target.value }))}
@@ -128,7 +129,7 @@ export default function Quiz() {
           <textarea
             className="textarea"
             maxLength={cur.max}
-            placeholder="Например: билет на концерт любимой группы"
+            placeholder={tr('Например: билет на концерт любимой группы')}
             value={(value as string) ?? ''}
             onChange={(e) => setAnswers((a) => ({ ...a, [cur.key]: e.target.value }))}
           />
@@ -138,13 +139,13 @@ export default function Quiz() {
       <ErrorText error={error} />
       <div className="row" style={{ marginTop: 24 }}>
         {step > 0 && (
-          <button className="btn ghost" onClick={() => setStep((s) => s - 1)}>Назад</button>
+          <button className="btn ghost" onClick={() => setStep((s) => s - 1)}>{tr('Назад')}</button>
         )}
         {last ? (
-          <button className="btn primary grow" disabled={busy} onClick={finish}>Узнать результат</button>
+          <button className="btn primary grow" disabled={busy} onClick={finish}>{tr('Узнать результат')}</button>
         ) : (
           <button className="btn pine grow" disabled={!canNext} onClick={() => setStep((s) => s + 1)}>
-            {cur.optional && !value ? 'Пропустить' : 'Дальше'}
+            {cur.optional && !value ? tr('Пропустить') : tr('Дальше')}
           </button>
         )}
       </div>

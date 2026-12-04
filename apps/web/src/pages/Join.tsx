@@ -8,6 +8,7 @@ import { useAuth } from '../lib/auth'
 import { budget, dateTime } from '../lib/format'
 import { RETURN_KEY } from '../lib/quizStore'
 import { ErrorText, Spinner, TopBar } from '../components/ui'
+import { tr } from '../lib/i18n'
 
 export default function Join() {
   const { code = '' } = useParams()
@@ -38,35 +39,35 @@ export default function Join() {
   if (q.error || !q.data)
     return (
       <>
-        <TopBar title="Приглашение" back="/" />
+        <TopBar title={tr('Приглашение')} back="/" />
         <ErrorText error={q.error} />
       </>
     )
   const g = q.data
   return (
     <>
-      <TopBar title="Приглашение" back="/" />
+      <TopBar title={tr('Приглашение')} back="/" />
       <div className="hero">
         <IconGift size={36} className="accent" />
         <h2>{g.title}</h2>
-        <p>{g.organizer_name} зовет вас в Тайного Санту</p>
+        <p>{tr('{name} зовет вас в Тайного Санту', { name: g.organizer_name })}</p>
       </div>
       <div className="card stack">
-        <div className="row"><IconWallet size={20} /> Бюджет подарка: <strong>{budget(g.budget_min, g.budget_max, g.currency)}</strong></div>
-        <div className="row"><IconCalendarEvent size={20} /> Жеребьевка: {dateTime(g.draw_at)}</div>
-        <div className="row"><IconGift size={20} /> Вручение: {dateTime(g.gift_at)}</div>
-        <div className="row"><IconUsers size={20} /> Уже участвуют: {g.members_count}</div>
+        <div className="row"><IconWallet size={20} /> {tr('Бюджет подарка:')} <strong>{budget(g.budget_min, g.budget_max, g.currency)}</strong></div>
+        <div className="row"><IconCalendarEvent size={20} /> {tr('Жеребьевка:')} {dateTime(g.draw_at)}</div>
+        <div className="row"><IconGift size={20} /> {tr('Вручение:')} {dateTime(g.gift_at)}</div>
+        <div className="row"><IconUsers size={20} /> {tr('Уже участвуют:')} {g.members_count}</div>
       </div>
       {g.status !== 'open' ? (
-        <div className="note bad">Жеребьевка в этой группе уже прошла, вступить нельзя.</div>
+        <div className="note bad">{tr('Жеребьевка в этой группе уже прошла, вступить нельзя.')}</div>
       ) : (
         <>
-          <p className="small muted">Нажимая "Вступить", вы соглашаетесь с бюджетом группы.</p>
+          <p className="small muted">{tr('Нажимая "Вступить", вы соглашаетесь с бюджетом группы.')}</p>
           <button className="btn primary block" disabled={busy} onClick={join}>
-            {me ? 'Вступить' : 'Войти и вступить'}
+            {me ? tr('Вступить') : tr('Войти и вступить')}
           </button>
           {!me && (
-            <Link className="btn ghost block" style={{ marginTop: 8 }} to="/quiz">Сначала пройти анкету</Link>
+            <Link className="btn ghost block" style={{ marginTop: 8 }} to="/quiz">{tr('Сначала пройти анкету')}</Link>
           )}
         </>
       )}

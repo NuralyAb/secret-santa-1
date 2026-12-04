@@ -1,14 +1,24 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, tokenStore } from '../lib/api'
 import type { GiftProfile } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { ErrorText, Field, TopBar } from '../components/ui'
 import { ProfileCard } from '../components/ProfileCard'
+import { LANGS, setLang, tr, useLang } from '../lib/i18n'
+import type { Lang } from '../lib/i18n'
 
 export default function Profile() {
   const { me, refresh, signOut } = useAuth()
+  const qc = useQueryClient()
+  const lang = useLang()
+  const changeLang = async (l: Lang) => {
+    setLang(l)
+    await api('/me', { method: 'PATCH', body: { locale: l } }).catch(() => undefined)
+    await refresh()
+    qc.invalidateQueries()
+  }
   const navigate = useNavigate()
   const [name, setName] = useState(me?.name ?? '')
   const [error, setError] = useState<unknown>(null)
@@ -65,7 +75,7 @@ export default function Profile() {
   }
 
   const deleteAccount = async () => {
-    if (!confirm('Удалить аккаунт? Вы выйдете из всех групп до жеребьевки, данные будут стерты.')) return
+    if (!confirm(tr('Удалить аккаунт? Вы выйдете из всех групп до жеребьевки, данные будут стерты.'))) return
     try {
       await api('/me', { method: 'DELETE' })
       signOut()
@@ -77,51 +87,60 @@ export default function Profile() {
 
   return (
     <>
-      <TopBar title="Профиль" back="/" />
+      <TopBar title={tr('Профиль')} back="/" />
       <form className="card stack" onSubmit={saveName}>
-        <Field label="Имя, которое видят участники">
+        <Field label={tr('Имя, которое видят участники')}>
           <input className="input" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <button className="btn pine block">{saved ? 'Сохранено' : 'Сохранить'}</button>
+        <button className="btn pine block">{saved ? tr('Сохранено') : tr('Сохранить')}</button>
       </form>
+
+      <div className="section-title">{tr('Язык')}</div>
+      <div className="chips" style={{ marginBottom: 12 }}>
+        {LANGS.map((l) => (
+          <button key={l.key} className={`chip${lang === l.key ? ' on' : ''}`} onClick={() => changeLang(l.key)}>
+            {l.label}
+          </button>
+        ))}
+      </div>
 
       {gp.data ? (
         <>
-          <ProfileCard card={gp.data} title="Мой подарочный тип" />
+          <ProfileCard card={gp.data} title={tr('Мой подарочный тип')} />
           <label className="row card small">
             <input type="checkbox" checked={gp.data.visible_to_santa} onChange={(e) => setVisible(e.target.checked)} />
-            Показывать профиль моему Санте
+            {tr('Показывать профиль моему Санте')}
           </label>
-          <Link className="btn ghost block" to="/quiz">Пройти анкету заново</Link>
+          <Link className="btn ghost block" to="/quiz">{tr('Пройти анкету заново')}</Link>
         </>
       ) : (
-        <Link className="btn primary block" to="/quiz">Пройти анкету</Link>
+        <Link className="btn primary block" to="/quiz">{tr('Пройти анкету')}</Link>
       )}
 
       {me?.has_email && (
         <>
-          <div className="section-title">Пароль</div>
+          <div className="section-title">{tr('Пароль')}</div>
           <form className="card stack" onSubmit={savePassword}>
             {!me.has_password && (
-              <p className="small muted" style={{ margin: 0 }}>Задайте пароль, чтобы входить без кода из письма.</p>
+              <p className="small muted" style={{ margin: 0 }}>{tr('Задайте пароль, чтобы входить без кода из письма.')}</p>
             )}
             {me.has_password && (
-              <Field label="Текущий пароль">
+              <Field label={tr('Текущий пароль')}>
                 <input className="input" type="password" required autoComplete="current-password" value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} />
               </Field>
             )}
-            <Field label="Новый пароль" hint="Минимум 8 символов. Другие устройства выйдут из аккаунта.">
+            <Field label={tr('Новый пароль')} hint={tr('Минимум 8 символов. Другие устройства выйдут из аккаунта.')}>
               <input className="input" type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
             </Field>
-            <button className="btn pine block">{pwSaved ? 'Пароль сохранен' : me.has_password ? 'Сменить пароль' : 'Задать пароль'}</button>
+            <button className="btn pine block">{pwSaved ? tr('Пароль сохранен') : me.has_password ? tr('Сменить пароль') : tr('Задать пароль')}</button>
           </form>
         </>
       )}
 
-      <div className="section-title">Аккаунт</div>
+      <div className="section-title">{tr('Аккаунт')}</div>
       <div className="card stack">
-        <button className="btn ghost block" onClick={() => { signOut(); navigate('/', { replace: true }) }}>Выйти</button>
-        <button className="btn ghost block" style={{ color: 'var(--red)' }} onClick={deleteAccount}>Удалить аккаунт</button>
+        <button className="btn ghost block" onClick={() => { signOut(); navigate('/', { replace: true }) }}>{tr('Выйти')}</button>
+        <button className="btn ghost block" style={{ color: 'var(--red)' }} onClick={deleteAccount}>{tr('Удалить аккаунт')}</button>
       </div>
       <ErrorText error={error} />
     </>

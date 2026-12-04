@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { IconCircleCheckFilled, IconCircleDashed, IconPoint } from '@tabler/icons-react'
 import { api } from '../lib/api'
 import type { Checklist as CL } from '../lib/api'
+import { tr } from '../lib/i18n'
 
 const STEP_TEXT: Record<string, string> = {
   wishlist: 'Посмотреть вишлист и подсказку',
@@ -20,15 +21,15 @@ export function Checklist({ groupId }: { groupId: string }) {
   return (
     <div className="card">
       <div className="row between">
-        <h3 style={{ margin: 0 }}>План Санты</h3>
-        <span className="badge red">{q.data.days_left} дн. до вручения</span>
+        <h3 style={{ margin: 0 }}>{tr('План Санты')}</h3>
+        <span className="badge red">{tr('{n} дн. до вручения', { n: q.data.days_left })}</span>
       </div>
-      <div className="small muted" style={{ margin: '6px 0 10px' }}>Готово {done} из {q.data.steps.length}</div>
+      <div className="small muted" style={{ margin: '6px 0 10px' }}>{tr('Готово {n} из {total}', { n: done, total: q.data.steps.length })}</div>
       <div className="steps">
         {q.data.steps.map((s) => (
           <div key={s.key} className={`step${s.done ? ' done' : ''}${s.current ? ' current' : ''}`}>
             {s.done ? <IconCircleCheckFilled size={22} /> : s.current ? <IconPoint size={22} /> : <IconCircleDashed size={22} />}
-            <span>{STEP_TEXT[s.key] ?? s.key}</span>
+            <span>{tr(STEP_TEXT[s.key] ?? s.key)}</span>
           </div>
         ))}
       </div>

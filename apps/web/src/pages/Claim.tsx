@@ -4,6 +4,7 @@ import { IconGift } from '@tabler/icons-react'
 import { api } from '../lib/api'
 import { haptic } from '../lib/telegram'
 import { ErrorText, Spinner, TopBar } from '../components/ui'
+import { tr } from '../lib/i18n'
 
 /** Spec 027 (N13): the receiver scanned the QR code on the gift. */
 export default function Claim() {
@@ -25,21 +26,21 @@ export default function Claim() {
 
   return (
     <>
-      <TopBar title="Подарок" back="/" />
+      <TopBar title={tr('Подарок')} back="/" />
       {!result && !error && <Spinner />}
       {result && (
         <div className="hero center">
           <IconGift size={44} className="accent" />
-          <h2>С праздником!</h2>
-          <p>Подарок в группе "{result.group_title}" отмечен полученным. Ваш Санта узнает, что вы его открыли.</p>
-          <Link className="btn primary block" to={`/g/${result.group_id}/chat/santa`}>Сказать Санте спасибо</Link>
+          <h2>{tr('С праздником!')}</h2>
+          <p>{tr('Подарок в группе "{title}" отмечен полученным. Ваш Санта узнает, что вы его открыли.', { title: result.group_title })}</p>
+          <Link className="btn primary block" to={`/g/${result.group_id}/chat/santa`}>{tr('Сказать Санте спасибо')}</Link>
         </div>
       )}
       {error != null && (
         <div className="card stack">
           <ErrorText error={error} />
-          <p className="small muted" style={{ margin: 0 }}>Этот код не для вас или устарел. Если подарок ваш, отметьте получение в группе.</p>
-          <Link className="btn ghost block" to="/">На главную</Link>
+          <p className="small muted" style={{ margin: 0 }}>{tr('Этот код не для вас или устарел. Если подарок ваш, отметьте получение в группе.')}</p>
+          <Link className="btn ghost block" to="/">{tr('На главную')}</Link>
         </div>
       )}
     </>

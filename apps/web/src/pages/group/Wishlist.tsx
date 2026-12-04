@@ -6,6 +6,7 @@ import type { GroupSummary, LinkPreview, WishItem, Wishlist as WL } from '../../
 import { budget, money } from '../../lib/format'
 import { ErrorText, Field, Spinner, TopBar } from '../../components/ui'
 import { useGroup } from './GroupLayout'
+import { tr } from '../../lib/i18n'
 
 export default function Wishlist() {
   const { group: g } = useGroup()
@@ -31,10 +32,10 @@ export default function Wishlist() {
       if (p.title) setTitle((t) => t || p.title!)
       if (p.price != null && (!p.currency || p.currency === g.currency)) setPrice((x) => x || String(p.price))
       setImage(p.image_url)
-      if (!p.title && p.price == null) setPreviewNote('Не получилось прочитать страницу, заполните поля вручную.')
-      else if (p.price != null && p.currency && p.currency !== g.currency) setPreviewNote(`Цена на сайте в ${p.currency}, укажите ее в ${g.currency}.`)
+      if (!p.title && p.price == null) setPreviewNote(tr('Не получилось прочитать страницу, заполните поля вручную.'))
+      else if (p.price != null && p.currency && p.currency !== g.currency) setPreviewNote(tr('Цена на сайте в {a}, укажите ее в {b}.', { a: p.currency, b: g.currency }))
     } catch (err) {
-      setPreviewNote(err instanceof Error ? err.message : 'Ссылка недоступна')
+      setPreviewNote(err instanceof Error ? err.message : tr('Ссылка недоступна'))
     } finally {
       setPreviewing(false)
     }
@@ -102,13 +103,13 @@ export default function Wishlist() {
 
   return (
     <>
-      <TopBar title="Мой вишлист" />
+      <TopBar title={tr('Мой вишлист')} />
       <div className="note">
-        Бюджет группы: <strong>{budget(g.budget_min, g.budget_max, g.currency)}</strong>. Желания дороже бюджета Санта увидит с пометкой.
+        {tr('Бюджет группы:')} <strong>{budget(g.budget_min, g.budget_max, g.currency)}</strong>{tr('. Желания дороже бюджета Санта увидит с пометкой.')}
       </div>
 
-      <div className="section-title">Желания</div>
-      {wl?.items.length === 0 && <div className="card muted center">Пока пусто. Добавьте пару идей, Санте будет проще.</div>}
+      <div className="section-title">{tr('Желания')}</div>
+      {wl?.items.length === 0 && <div className="card muted center">{tr('Пока пусто. Добавьте пару идей, Санте будет проще.')}</div>}
       {wl && wl.items.length > 0 && (
         <div className="card list">
           {wl.items.map((it) => (
@@ -118,18 +119,18 @@ export default function Wishlist() {
                 <div className="row" style={{ gap: 6 }}>
                   <strong className="ellipsis">{it.title}</strong>
                   {it.url && (
-                    <a href={it.url} target="_blank" rel="noreferrer" aria-label="Открыть ссылку">
+                    <a href={it.url} target="_blank" rel="noreferrer" aria-label={tr('Открыть ссылку')}>
                       <IconExternalLink size={16} />
                     </a>
                   )}
                 </div>
                 <div className="row small muted wrap" style={{ gap: 6 }}>
                   {it.price != null && <span>{money(it.price, g.currency)}</span>}
-                  {it.over_budget && <span className="badge red">Выше бюджета</span>}
+                  {it.over_budget && <span className="badge red">{tr('Выше бюджета')}</span>}
                   {it.comment && <span>{it.comment}</span>}
                 </div>
               </div>
-              <button className="icon-btn" aria-label="Удалить" onClick={() => del(it.id)}>
+              <button className="icon-btn" aria-label={tr('Удалить')} onClick={() => del(it.id)}>
                 <IconTrash size={18} />
               </button>
             </div>
@@ -138,36 +139,36 @@ export default function Wishlist() {
       )}
 
       <form className="card stack" onSubmit={add}>
-        <h3 style={{ margin: 0 }}>Добавить желание</h3>
+        <h3 style={{ margin: 0 }}>{tr('Добавить желание')}</h3>
         <div className="row">
           <IconLink size={20} className="muted" />
           <input
             className="input"
             type="url"
-            placeholder="Ссылка на товар: Kaspi, Wildberries, Ozon"
+            placeholder={tr('Ссылка на товар: Kaspi, Wildberries, Ozon')}
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             onPaste={(e) => preview(e.clipboardData.getData('text').trim())}
             onBlur={() => url && !title && preview(url.trim())}
           />
         </div>
-        {previewing && <div className="small muted">Читаем страницу товара...</div>}
+        {previewing && <div className="small muted">{tr('Читаем страницу товара...')}</div>}
         {previewNote && <div className="small muted">{previewNote}</div>}
         <div className="row">
           {image && <img className="thumb" src={image} alt="" referrerPolicy="no-referrer" onError={() => setImage(null)} />}
-          <input className="input" required maxLength={200} placeholder="Что хочется" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input className="input" required maxLength={200} placeholder={tr('Что хочется')} value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
         <div className="row">
-          <input className="input" type="number" min={0} inputMode="numeric" placeholder={`Цена, ${g.currency}`} value={price} onChange={(e) => setPrice(e.target.value)} />
+          <input className="input" type="number" min={0} inputMode="numeric" placeholder={tr('Цена, {cur}', { cur: g.currency })} value={price} onChange={(e) => setPrice(e.target.value)} />
         </div>
-        {price && Number(price) > g.budget_max && <div className="note bad">Это дороже бюджета группы. Санта может не уложиться.</div>}
-        <input className="input" maxLength={1000} placeholder="Комментарий: цвет, размер, модель" value={comment} onChange={(e) => setComment(e.target.value)} />
-        <button className="btn primary block" disabled={!title}>Добавить</button>
+        {price && Number(price) > g.budget_max && <div className="note bad">{tr('Это дороже бюджета группы. Санта может не уложиться.')}</div>}
+        <input className="input" maxLength={1000} placeholder={tr('Комментарий: цвет, размер, модель')} value={comment} onChange={(e) => setComment(e.target.value)} />
+        <button className="btn primary block" disabled={!title}>{tr('Добавить')}</button>
       </form>
 
       {others.length > 0 && wl?.items.length === 0 && (
         <div className="card stack">
-          <div className="small muted">Скопировать вишлист из другой группы</div>
+          <div className="small muted">{tr('Скопировать вишлист из другой группы')}</div>
           <div className="chips">
             {others.map((o) => (
               <button key={o.id} className="chip" onClick={() => copyFrom(o.id)}>{o.title}</button>
@@ -184,13 +185,13 @@ export default function Wishlist() {
             saveMeta(e.currentTarget)
           }}
         >
-          <Field label="Что мне точно не дарить">
+          <Field label={tr('Что мне точно не дарить')}>
             <textarea className="textarea" name="dng" maxLength={1000} defaultValue={wl.do_not_give ?? ''} />
           </Field>
-          <Field label="Размеры">
-            <input className="input" name="sizes" maxLength={500} placeholder="Одежда M, обувь 39" defaultValue={wl.sizes ?? ''} />
+          <Field label={tr('Размеры')}>
+            <input className="input" name="sizes" maxLength={500} placeholder={tr('Одежда M, обувь 39')} defaultValue={wl.sizes ?? ''} />
           </Field>
-          <button className="btn ghost block">{metaSaved ? 'Сохранено' : 'Сохранить'}</button>
+          <button className="btn ghost block">{metaSaved ? tr('Сохранено') : tr('Сохранить')}</button>
         </form>
       )}
       <ErrorText error={error} />

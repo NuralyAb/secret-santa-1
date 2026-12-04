@@ -7,6 +7,7 @@ import type { Exclusions } from '../../lib/api'
 import { toLocalInput } from '../../lib/format'
 import { Avatar, ErrorText, Field, TopBar } from '../../components/ui'
 import { useGroup } from './GroupLayout'
+import { tr } from '../../lib/i18n'
 
 /** Organizer only, before the draw: budget, dates, exclusions, families, members. */
 export default function Settings() {
@@ -76,7 +77,7 @@ export default function Settings() {
   }
 
   const remove = async (uid: string) => {
-    if (!confirm(`Удалить ${name(uid)} из группы?`)) return
+    if (!confirm(tr('Удалить {name} из группы?', { name: name(uid) }))) return
     try {
       await api(`/groups/${g.id}/members/${uid}`, { method: 'DELETE' })
       refetch()
@@ -88,46 +89,46 @@ export default function Settings() {
 
   return (
     <>
-      <TopBar title="Настройки группы" back={`/g/${g.id}`} />
+      <TopBar title={tr('Настройки группы')} back={`/g/${g.id}`} />
       <form className="card stack" onSubmit={saveMain}>
-        <Field label="Название">
+        <Field label={tr('Название')}>
           <input className="input" required maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
         </Field>
-        <Field label={`Бюджет, ${g.currency}`} hint="Изменение бюджета пересчитает отметки в вишлистах">
+        <Field label={tr('Бюджет, {cur}', { cur: g.currency })} hint={tr('Изменение бюджета пересчитает отметки в вишлистах')}>
           <div className="row">
-            <input className="input" type="number" min={0} aria-label="От" value={min} onChange={(e) => setMin(Number(e.target.value))} />
-            <input className="input" type="number" min={0} aria-label="До" value={max} onChange={(e) => setMax(Number(e.target.value))} />
+            <input className="input" type="number" min={0} aria-label={tr('От')} value={min} onChange={(e) => setMin(Number(e.target.value))} />
+            <input className="input" type="number" min={0} aria-label={tr('До')} value={max} onChange={(e) => setMax(Number(e.target.value))} />
           </div>
         </Field>
-        <Field label="Жеребьевка">
+        <Field label={tr('Жеребьевка')}>
           <input className="input" type="datetime-local" value={drawAt} onChange={(e) => setDrawAt(e.target.value)} />
         </Field>
-        <Field label="Вручение">
+        <Field label={tr('Вручение')}>
           <input className="input" type="datetime-local" value={giftAt} onChange={(e) => setGiftAt(e.target.value)} />
         </Field>
-        <button className="btn pine block">{saved ? 'Сохранено' : 'Сохранить'}</button>
+        <button className="btn pine block">{saved ? tr('Сохранено') : tr('Сохранить')}</button>
       </form>
 
-      <div className="section-title">Исключения</div>
+      <div className="section-title">{tr('Исключения')}</div>
       <div className="card stack">
         <p className="small muted" style={{ margin: 0 }}>
-          Эти двое не будут дарить друг другу. Участники одной семьи тоже не попадут друг на друга.
+          {tr('Эти двое не будут дарить друг другу. Участники одной семьи тоже не попадут друг на друга.')}
         </p>
         {pairs.map(([x, y], i) => (
           <div className="row between" key={`${x}-${y}`}>
-            <span>{name(x)} и {name(y)}</span>
-            <button className="icon-btn" aria-label="Удалить исключение" onClick={() => saveExclusions(pairs.filter((_, j) => j !== i), families)}>
+            <span>{tr('{a} и {b}', { a: name(x), b: name(y) })}</span>
+            <button className="icon-btn" aria-label={tr('Удалить исключение')} onClick={() => saveExclusions(pairs.filter((_, j) => j !== i), families)}>
               <IconTrash size={18} />
             </button>
           </div>
         ))}
         <div className="row">
-          <select className="select grow" value={a} onChange={(e) => setA(e.target.value)} aria-label="Первый участник">
-            <option value="">Кто</option>
+          <select className="select grow" value={a} onChange={(e) => setA(e.target.value)} aria-label={tr('Первый участник')}>
+            <option value="">{tr('Кто')}</option>
             {g.members.map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}
           </select>
-          <select className="select grow" value={b} onChange={(e) => setB(e.target.value)} aria-label="Второй участник">
-            <option value="">С кем</option>
+          <select className="select grow" value={b} onChange={(e) => setB(e.target.value)} aria-label={tr('Второй участник')}>
+            <option value="">{tr('С кем')}</option>
             {g.members.filter((m) => m.user_id !== a).map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}
           </select>
         </div>
@@ -140,13 +141,13 @@ export default function Settings() {
             setB('')
           }}
         >
-          Добавить исключение
+          {tr('Добавить исключение')}
         </button>
         {check && !check.feasible && <div className="note bad">{check.reason}</div>}
-        {check?.feasible && pairs.length > 0 && <div className="note ok">Жеребьевка с такими ограничениями возможна.</div>}
+        {check?.feasible && pairs.length > 0 && <div className="note ok">{tr('Жеребьевка с такими ограничениями возможна.')}</div>}
       </div>
 
-      <div className="section-title">Участники и семьи</div>
+      <div className="section-title">{tr('Участники и семьи')}</div>
       <div className="card list">
         {g.members.map((m) => (
           <div className="list-item" key={m.user_id}>
@@ -155,8 +156,8 @@ export default function Settings() {
             <input
               className="input"
               style={{ width: 110, minHeight: 40 }}
-              placeholder="Семья"
-              aria-label={`Семья для ${m.name}`}
+              placeholder={tr('Семья')}
+              aria-label={tr('Семья для {name}', { name: m.name })}
               defaultValue={families[m.user_id] ?? ''}
               key={`${m.user_id}-${families[m.user_id] ?? ''}`}
               onBlur={(e) => {
@@ -165,7 +166,7 @@ export default function Settings() {
               }}
             />
             {m.role !== 'organizer' && (
-              <button className="icon-btn" aria-label={`Удалить ${m.name}`} onClick={() => remove(m.user_id)}>
+              <button className="icon-btn" aria-label={tr('Удалить {name}', { name: m.name })} onClick={() => remove(m.user_id)}>
                 <IconTrash size={18} />
               </button>
             )}
