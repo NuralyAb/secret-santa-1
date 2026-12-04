@@ -1,10 +1,12 @@
 """Spec 001-auth."""
 
 import secrets
+import time
+from collections import defaultdict, deque
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -12,11 +14,15 @@ from .. import notify
 from ..config import get_settings
 from ..db import aware, get_db, utcnow
 from ..models import EmailLogin, User
-from ..security import COOKIE, TelegramAuthError, create_token, sha256, verify_telegram_init_data
+from ..security import (COOKIE, TelegramAuthError, create_token, hash_password, sha256, verify_password,
+                        verify_telegram_init_data)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 MAX_CODE_ATTEMPTS = 5
 LOCALES = {"ru", "en", "kk"}
+MAX_PASSWORD_FAILS = 10
+LOCK_SECONDS = 15 * 60
+_fails: dict[str, deque] = defaultdict(deque)  # per process; enough for one API instance
 
 
 class TokenOut(BaseModel):
@@ -129,6 +135,47 @@ def email_verify(body: EmailVerifyIn, response: Response, db: Session = Depends(
         db.add(user)
     db.commit()
     return _issue(response, user, is_new)
+
+
+class RegisterIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    name: str = Field(min_length=1, max_length=80)
+    locale: str = "ru"
+
+
+class PasswordLoginIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
+@router.post("/register", response_model=TokenOut, status_code=201)
+def register(body: RegisterIn, response: Response, db: Session = Depends(get_db)):
+    email = body.email.lower()
+    if db.scalar(select(User).where(User.email == email)):
+        raise HTTPException(409, "Эта почта уже зарегистрирована. Войдите по паролю или по коду из письма.")
+    user = User(name=body.name.strip(), email=email, password_hash=hash_password(body.password),
+                locale=body.locale if body.locale in LOCALES else "ru")
+    db.add(user)
+    db.commit()
+    return _issue(response, user, True)
+
+
+@router.post("/login", response_model=TokenOut)
+def password_login(body: PasswordLoginIn, response: Response, db: Session = Depends(get_db)):
+    email = body.email.lower()
+    now = time.monotonic()
+    fails = _fails[email]
+    while fails and now - fails[0] > LOCK_SECONDS:
+        fails.popleft()
+    if len(fails) >= MAX_PASSWORD_FAILS:
+        raise HTTPException(429, "Слишком много попыток. Подождите 15 минут или войдите по коду из письма.")
+    user = db.scalar(select(User).where(User.email == email, User.deleted_at.is_(None)))
+    if not verify_password(body.password, user.password_hash if user else None):
+        fails.append(now)
+        raise HTTPException(401, "Неверная почта или пароль")
+    fails.clear()
+    return _issue(response, user, False)
 
 
 @router.post("/logout", status_code=204)

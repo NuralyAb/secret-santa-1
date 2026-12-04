@@ -5,15 +5,30 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
+from sqlalchemy import inspect, text
+
 from .db import Base, engine
 from .routers import auth, groups, me, pairs
 
 logging.basicConfig(level=logging.INFO)
 
 
+def _add_missing_columns() -> None:
+    """Hackathon-grade migration: add nullable columns that create_all skips on existing tables."""
+    added = {"users": {"password_hash": "VARCHAR(200)"}}
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table, cols in added.items():
+            have = {c["name"] for c in insp.get_columns(table)}
+            for name, ddl in cols.items():
+                if name not in have:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
+    _add_missing_columns()
     scheduler = None
     if get_settings().scheduler_enabled:
         from .scheduler import start

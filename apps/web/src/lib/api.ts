@@ -70,6 +70,7 @@ export type Me = {
   has_email: boolean
   has_telegram: boolean
   has_gift_profile: boolean
+  has_password: boolean
 }
 
 export type TokenOut = { token: string; user_id: string; is_new: boolean }

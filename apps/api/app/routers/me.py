@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from .. import profile as gp
 from ..db import get_db
 from ..models import GiftProfile, User
-from ..security import COOKIE, current_user
+from ..security import COOKIE, current_user, hash_password, verify_password
 from ..services import delete_account
 
 router = APIRouter(tags=["me"])
@@ -21,6 +21,7 @@ class MeOut(BaseModel):
     has_email: bool
     has_telegram: bool
     has_gift_profile: bool
+    has_password: bool
 
 
 def _me(user: User, db: Session) -> MeOut:
@@ -28,6 +29,7 @@ def _me(user: User, db: Session) -> MeOut:
         id=user.id, name=user.name, avatar_url=user.avatar_url, locale=user.locale,
         has_email=bool(user.email), has_telegram=bool(user.telegram_id),
         has_gift_profile=db.get(GiftProfile, user.id) is not None,
+        has_password=bool(user.password_hash),
     )
 
 
@@ -52,6 +54,30 @@ def patch_me(body: MePatch, user: User = Depends(current_user), db: Session = De
         user.locale = body.locale
     db.commit()
     return _me(user, db)
+
+
+class PasswordIn(BaseModel):
+    password: str = Field(min_length=8, max_length=128)
+    current_password: str | None = Field(None, max_length=128)
+
+
+class PasswordOut(BaseModel):
+    token: str
+
+
+@router.put("/me/password", response_model=PasswordOut)
+def set_password(body: PasswordIn, response: Response, user: User = Depends(current_user),
+                 db: Session = Depends(get_db)):
+    """Spec 001, AC 11: changing the password signs out other sessions."""
+    if user.password_hash and not verify_password(body.current_password or "", user.password_hash):
+        raise HTTPException(400, "Текущий пароль неверный")
+    if not user.email:
+        raise HTTPException(409, "Сначала привяжите почту: пароль работает только со входом по почте")
+    user.password_hash = hash_password(body.password)
+    user.token_version += 1
+    db.commit()
+    from .auth import _issue
+    return PasswordOut(token=_issue(response, user, False).token)
 
 
 @router.delete("/me", status_code=204)

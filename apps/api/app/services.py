@@ -152,6 +152,7 @@ def delete_account(db: Session, user: User) -> None:
     user.avatar_url = None
     user.email = None
     user.telegram_id = None
+    user.password_hash = None
     user.deleted_at = utcnow()
     user.token_version += 1
     db.commit()

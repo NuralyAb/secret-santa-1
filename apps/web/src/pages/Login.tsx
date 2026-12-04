@@ -6,27 +6,28 @@ import { useAuth } from '../lib/auth'
 import { RETURN_KEY } from '../lib/quizStore'
 import { ErrorText, Field, Spinner, TopBar } from '../components/ui'
 
+type Mode = 'login' | 'register' | 'code'
+
 export default function Login() {
   const { me, loading, signIn } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
+  const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const tokenTried = useRef(false)
 
-  const goNext = () => {
+  useEffect(() => {
+    if (loading || !me) return
     const back = localStorage.getItem(RETURN_KEY)
     localStorage.removeItem(RETURN_KEY)
     navigate(back || '/', { replace: true })
-  }
-
-  useEffect(() => {
-    if (!loading && me) goNext()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, me])
+  }, [loading, me, navigate])
 
   useEffect(() => {
     const token = params.get('token')
@@ -39,14 +40,11 @@ export default function Login() {
       .finally(() => setBusy(false))
   }, [params, signIn])
 
-  const start = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const run = async (fn: () => Promise<void>) => {
     setBusy(true)
     setError(null)
     try {
-      const r = await api<{ sent: boolean; dev_code: string | null }>('/auth/email/start', { body: { email } })
-      setSent(true)
-      if (r.dev_code) setCode(r.dev_code) // local dev and demo only (DEV_LOGIN)
+      await fn()
     } catch (err) {
       setError(err)
     } finally {
@@ -54,46 +52,108 @@ export default function Login() {
     }
   }
 
-  const verify = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setBusy(true)
+  const switchMode = (m: Mode) => {
+    setMode(m)
     setError(null)
-    try {
-      await signIn(await api<TokenOut>('/auth/email/verify', { body: { email, code } }))
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
+    setSent(false)
+  }
+
+  const submitPassword = (e: React.FormEvent) => {
+    e.preventDefault()
+    run(async () => {
+      const t =
+        mode === 'register'
+          ? await api<TokenOut>('/auth/register', { body: { email, password, name } })
+          : await api<TokenOut>('/auth/login', { body: { email, password } })
+      await signIn(t)
+    })
+  }
+
+  const startCode = (e: React.FormEvent) => {
+    e.preventDefault()
+    run(async () => {
+      const r = await api<{ sent: boolean; dev_code: string | null }>('/auth/email/start', { body: { email } })
+      setSent(true)
+      if (r.dev_code) setCode(r.dev_code) // local dev and demo only (DEV_LOGIN)
+    })
+  }
+
+  const verifyCode = (e: React.FormEvent) => {
+    e.preventDefault()
+    run(async () => signIn(await api<TokenOut>('/auth/email/verify', { body: { email, code } })))
   }
 
   if (loading) return <Spinner />
 
+  const emailField = (
+    <Field label="Почта">
+      <input
+        className="input"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        required
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        placeholder="name@example.com"
+      />
+    </Field>
+  )
+
   return (
     <>
-      <TopBar title="Вход" back="/" />
+      <TopBar title={mode === 'register' ? 'Регистрация' : 'Вход'} back="/" />
       <div className="card">
-        {!sent ? (
-          <form className="stack" onSubmit={start}>
-            <p className="muted" style={{ margin: 0 }}>
-              Пароль не нужен: пришлем код на почту. В Telegram вход происходит автоматически.
-            </p>
-            <Field label="Почта">
+        <div className="seg" role="tablist">
+          <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'on' : ''} onClick={() => switchMode('login')}>
+            Вход
+          </button>
+          <button type="button" role="tab" aria-selected={mode === 'register'} className={mode === 'register' ? 'on' : ''} onClick={() => switchMode('register')}>
+            Регистрация
+          </button>
+        </div>
+
+        {mode !== 'code' && (
+          <form className="stack" onSubmit={submitPassword}>
+            {mode === 'register' && (
+              <Field label="Имя, которое увидят участники">
+                <input className="input" required maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+              </Field>
+            )}
+            {emailField}
+            <Field label="Пароль" hint={mode === 'register' ? 'Минимум 8 символов' : undefined}>
               <input
                 className="input"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
+                type="password"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
+                minLength={mode === 'register' ? 8 : 1}
+                maxLength={128}
+                autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
               />
             </Field>
+            <button className="btn primary block" disabled={busy}>
+              {mode === 'register' ? 'Создать аккаунт' : 'Войти'}
+            </button>
+            <button type="button" className="link-btn" onClick={() => switchMode('code')}>
+              {mode === 'register' ? 'Войти по коду из письма' : 'Забыли пароль? Войти по коду из письма'}
+            </button>
+          </form>
+        )}
+
+        {mode === 'code' && !sent && (
+          <form className="stack" onSubmit={startCode}>
+            <p className="muted small" style={{ margin: 0 }}>
+              Пришлем код на почту. После входа пароль можно задать в профиле.
+            </p>
+            {emailField}
             <button className="btn primary block" disabled={busy || !email}>Получить код</button>
           </form>
-        ) : (
-          <form className="stack" onSubmit={verify}>
+        )}
+
+        {mode === 'code' && sent && (
+          <form className="stack" onSubmit={verifyCode}>
             <p className="muted" style={{ margin: 0 }}>
               Мы отправили код на <strong>{email}</strong>. Можно также открыть ссылку из письма.
             </p>
@@ -113,6 +173,7 @@ export default function Login() {
         )}
         <ErrorText error={error} />
       </div>
+      <p className="small muted center">В Telegram вход происходит автоматически.</p>
     </>
   )
 }
