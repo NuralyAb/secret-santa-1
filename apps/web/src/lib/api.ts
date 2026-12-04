@@ -96,6 +96,9 @@ export type GroupDetail = GroupSummary & {
   my_status: { bought: boolean | null; received: boolean | null }
   draw_error: string | null
   reveal_vote_open: boolean
+  template: string | null
+  repeat_relaxed: boolean
+  previous_group_id: string | null
 }
 
 export type InvitePreview = {
@@ -124,6 +127,7 @@ export type WishItem = {
   comment: string | null
   url: string | null
   price: number | null
+  image_url: string | null
   over_budget: boolean
 }
 
@@ -148,11 +152,23 @@ export type Recipient = {
   budget_max: number
   currency: string
   bought: boolean
+  pooled_budget_max: number
+  wrapped: boolean
 }
 
 export type Idea = { title: string; why: string; price: number }
 
-export type ChatMessage = { id: number; body: string; mine: boolean; created_at: string }
+export type QOption = { key: string; label: string }
+export type ChatMessage = {
+  id: number
+  body: string
+  mine: boolean
+  created_at: string
+  kind: 'text' | 'question' | 'answer'
+  payload: { key?: string; text?: string; options?: QOption[]; answer?: string | null; question_id?: number } | null
+}
+export type QuickQuestion = { key: string; text: string; options: QOption[] }
+export type SpoilerCheck = { risk: 'none' | 'low' | 'high'; reasons: string[]; suggestion: string | null }
 
 export type Criterion = { key: string; weight: number; points: number; explanation: string }
 
@@ -189,3 +205,59 @@ export type RevealPair = {
   receiver: { user_id: string; name: string; avatar_url: string | null }
   photo_url: string | null
 }
+
+export type Checklist = { days_left: number; steps: { key: string; done: boolean; current: boolean }[] }
+
+export type Insights = {
+  no_wishlist: { user_id: string; name: string }[]
+  no_profile: { user_id: string; name: string }[]
+  not_bought: number | null
+  not_received: number | null
+  hints: { kind: string; text: string; count: number; action: string | null }[]
+}
+
+export type GroupTemplate = {
+  key: 'office' | 'family' | 'friends'
+  title: string
+  hint: string
+  draw_in_days: number
+  gift_in_days: number
+  budget: Record<string, [number, number]>
+}
+
+export type FeedItem = {
+  giver: { user_id: string; name: string; avatar_url: string | null }
+  receiver: { user_id: string; name: string; avatar_url: string | null }
+  photo_url: string | null
+  detected_item: string | null
+  score: number | null
+  reactions: Record<string, number>
+  my_reactions: string[]
+  best_votes: number
+}
+export type Feed = { items: FeedItem[]; my_best: string | null; winner: string | null }
+
+export type Collab = {
+  id: string
+  title: string
+  note: string | null
+  target: number
+  collected: number
+  pledged: number
+  recipient_name: string
+  contributors: { name: string; amount: number }[]
+  my_pledge: number | null
+  mine: boolean
+  currency: string
+}
+
+export type DeliveryView = { status: 'created' | 'courier' | 'delivered'; tracking: string }
+export type DeliveryState = {
+  outgoing: DeliveryView | null
+  address_ready: boolean | null
+  incoming: DeliveryView | null
+  my_address: boolean
+}
+export type Address = { city: string; address: string; phone: string; note: string | null }
+
+export type LinkPreview = { title: string | null; price: number | null; currency: string | null; image_url: string | null; site: string | null }

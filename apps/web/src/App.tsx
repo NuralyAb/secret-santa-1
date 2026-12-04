@@ -20,6 +20,7 @@ import Chat from './pages/group/Chat'
 import Score from './pages/group/Score'
 import Reveal from './pages/group/Reveal'
 import Profile from './pages/Profile'
+import Claim from './pages/Claim'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { me, loading } = useAuth()
@@ -57,6 +58,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/join/:code" element={<Join />} />
           <Route path="/new" element={<RequireAuth><NewGroup /></RequireAuth>} />
+          <Route path="/claim/:token" element={<RequireAuth><Claim /></RequireAuth>} />
           <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
           <Route path="/g/:id" element={<RequireAuth><GroupLayout /></RequireAuth>}>
             <Route index element={<Overview />} />

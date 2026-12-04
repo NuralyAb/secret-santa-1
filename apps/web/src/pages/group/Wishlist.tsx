@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { IconExternalLink, IconTrash } from '@tabler/icons-react'
+import { IconExternalLink, IconLink, IconTrash } from '@tabler/icons-react'
 import { api } from '../../lib/api'
-import type { GroupSummary, WishItem, Wishlist as WL } from '../../lib/api'
+import type { GroupSummary, LinkPreview, WishItem, Wishlist as WL } from '../../lib/api'
 import { budget, money } from '../../lib/format'
 import { ErrorText, Field, Spinner, TopBar } from '../../components/ui'
 import { useGroup } from './GroupLayout'
@@ -17,6 +17,28 @@ export default function Wishlist() {
   const [url, setUrl] = useState('')
   const [price, setPrice] = useState('')
   const [comment, setComment] = useState('')
+  const [image, setImage] = useState<string | null>(null)
+  const [previewing, setPreviewing] = useState(false)
+  const [previewNote, setPreviewNote] = useState<string | null>(null)
+
+  /** Spec 016 (N2): fill the form from a shop link. */
+  const preview = async (link: string) => {
+    if (!/^https?:\/\/\S+\.\S+/.test(link)) return
+    setPreviewing(true)
+    setPreviewNote(null)
+    try {
+      const p = await api<LinkPreview>('/link-preview', { body: { url: link } })
+      if (p.title) setTitle((t) => t || p.title!)
+      if (p.price != null && (!p.currency || p.currency === g.currency)) setPrice((x) => x || String(p.price))
+      setImage(p.image_url)
+      if (!p.title && p.price == null) setPreviewNote('Не получилось прочитать страницу, заполните поля вручную.')
+      else if (p.price != null && p.currency && p.currency !== g.currency) setPreviewNote(`Цена на сайте в ${p.currency}, укажите ее в ${g.currency}.`)
+    } catch (err) {
+      setPreviewNote(err instanceof Error ? err.message : 'Ссылка недоступна')
+    } finally {
+      setPreviewing(false)
+    }
+  }
   const [error, setError] = useState<unknown>(null)
   const [metaSaved, setMetaSaved] = useState(false)
 
@@ -27,12 +49,14 @@ export default function Wishlist() {
     setError(null)
     try {
       await api<WishItem>(`/groups/${g.id}/wishlist/items`, {
-        body: { title, url: url || null, price: price ? Number(price) : null, comment: comment || null },
+        body: { title, url: url || null, price: price ? Number(price) : null, comment: comment || null, image_url: image },
       })
       setTitle('')
       setUrl('')
       setPrice('')
       setComment('')
+      setImage(null)
+      setPreviewNote(null)
       reload()
     } catch (err) {
       setError(err)
@@ -89,6 +113,7 @@ export default function Wishlist() {
         <div className="card list">
           {wl.items.map((it) => (
             <div className="list-item" key={it.id}>
+              {it.image_url && <img className="thumb" src={it.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="row" style={{ gap: 6 }}>
                   <strong className="ellipsis">{it.title}</strong>
@@ -114,8 +139,24 @@ export default function Wishlist() {
 
       <form className="card stack" onSubmit={add}>
         <h3 style={{ margin: 0 }}>Добавить желание</h3>
-        <input className="input" required maxLength={200} placeholder="Что хочется" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <input className="input" type="url" placeholder="Ссылка (необязательно)" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <div className="row">
+          <IconLink size={20} className="muted" />
+          <input
+            className="input"
+            type="url"
+            placeholder="Ссылка на товар: Kaspi, Wildberries, Ozon"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            onPaste={(e) => preview(e.clipboardData.getData('text').trim())}
+            onBlur={() => url && !title && preview(url.trim())}
+          />
+        </div>
+        {previewing && <div className="small muted">Читаем страницу товара...</div>}
+        {previewNote && <div className="small muted">{previewNote}</div>}
+        <div className="row">
+          {image && <img className="thumb" src={image} alt="" referrerPolicy="no-referrer" onError={() => setImage(null)} />}
+          <input className="input" required maxLength={200} placeholder="Что хочется" value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
         <div className="row">
           <input className="input" type="number" min={0} inputMode="numeric" placeholder={`Цена, ${g.currency}`} value={price} onChange={(e) => setPrice(e.target.value)} />
         </div>

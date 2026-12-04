@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { IconBuildingSkyscraper, IconHome, IconUsers } from '@tabler/icons-react'
 import { api } from '../lib/api'
-import type { GroupDetail } from '../lib/api'
+import type { GroupDetail, GroupTemplate } from '../lib/api'
 import { toLocalInput } from '../lib/format'
 import { ErrorText, Field, TopBar } from '../components/ui'
 
@@ -27,6 +28,21 @@ export default function NewGroup() {
   const [currency, setCurrency] = useState('KZT')
   const [drawAt, setDrawAt] = useState(inDays(3))
   const [giftAt, setGiftAt] = useState(inDays(14))
+  const [template, setTemplate] = useState<GroupTemplate | null>(null)
+  const templates = useQuery({
+    queryKey: ['templates'],
+    queryFn: () => api<{ templates: GroupTemplate[] }>('/group-templates'),
+  })
+  /** Spec 021 (N7): a template fills the form, every field stays editable. */
+  const apply = (t: GroupTemplate) => {
+    setTemplate(t)
+    const [a, b] = t.budget[currency] ?? t.budget.KZT
+    setMin(a)
+    setMax(b)
+    setDrawAt(inDays(t.draw_in_days))
+    setGiftAt(inDays(t.gift_in_days))
+    if (!title) setTitle(`${t.title} ${new Date().getFullYear()}`)
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
 
@@ -43,6 +59,7 @@ export default function NewGroup() {
           currency,
           draw_at: new Date(drawAt).toISOString(),
           gift_at: new Date(giftAt).toISOString(),
+          template: template?.key ?? null,
         },
       })
       qc.invalidateQueries({ queryKey: ['groups'] })
@@ -57,6 +74,20 @@ export default function NewGroup() {
   return (
     <>
       <TopBar title="Новая группа" back="/" />
+      {templates.data && (
+        <div className="tpl-grid">
+          {templates.data.templates.map((t) => {
+            const Icon = t.key === 'office' ? IconBuildingSkyscraper : t.key === 'family' ? IconHome : IconUsers
+            return (
+              <button key={t.key} type="button" className={`tpl${template?.key === t.key ? ' on' : ''}`} onClick={() => apply(t)}>
+                <Icon size={24} />
+                <span>{t.title}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {template && <div className="note small">{template.hint}</div>}
       <form className="card stack" onSubmit={submit}>
         <Field label="Название">
           <input className="input" required maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Например: Офис 2026" />

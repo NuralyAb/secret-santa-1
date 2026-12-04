@@ -1,14 +1,90 @@
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { IconFlame, IconHeart, IconMoodHappy, IconSparkles, IconTrophy } from '@tabler/icons-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, API_URL, tokenStore } from '../../lib/api'
-import type { RevealPair } from '../../lib/api'
+import type { Feed, RevealPair } from '../../lib/api'
 import { Avatar, ErrorText, Spinner, TopBar } from '../../components/ui'
 import { useGroup } from './GroupLayout'
 
 type Vote = { yes: number; no: number; total: number; revealed: boolean }
 
-/** Photos are behind auth, so load them as blobs. */
-function AuthImage({ path, alt }: { path: string; alt: string }) {
+const REACTIONS = [
+  { key: 'heart', icon: IconHeart, label: 'Нравится' },
+  { key: 'fire', icon: IconFlame, label: 'Огонь' },
+  { key: 'laugh', icon: IconMoodHappy, label: 'Смешно' },
+  { key: 'wow', icon: IconSparkles, label: 'Вау' },
+]
+
+/** Spec 019 (N5): the group feed after reveal. */
+function FeedList({ groupId }: { groupId: string }) {
+  const qc = useQueryClient()
+  const me = useQuery({ queryKey: ['me-id'], queryFn: () => api<{ id: string }>('/me') })
+  const q = useQuery({ queryKey: ['feed', groupId], queryFn: () => api<Feed>(`/groups/${groupId}/feed`) })
+  const [error, setError] = useState<unknown>(null)
+  const run = async (fn: () => Promise<unknown>) => {
+    setError(null)
+    try {
+      await fn()
+      qc.invalidateQueries({ queryKey: ['feed', groupId] })
+    } catch (e) {
+      setError(e)
+    }
+  }
+  if (!q.data) return null
+  return (
+    <>
+      <div className="section-title">Лента подарков</div>
+      {q.data.items.map((it) => {
+        const winner = q.data!.winner === it.giver.user_id
+        return (
+          <div key={it.giver.user_id} className={`card${winner ? ' winner' : ''}`}>
+            {winner && (
+              <div className="badge gold" style={{ marginBottom: 8 }}>
+                <IconTrophy size={14} /> Лучший подарок группы
+              </div>
+            )}
+            <div className="row">
+              <Avatar name={it.giver.name} url={it.giver.avatar_url} size={36} />
+              <div className="grow small">
+                <strong>{it.giver.name}</strong> подарил(а) <strong>{it.receiver.name}</strong>
+                {it.detected_item && <div className="muted">{it.detected_item}</div>}
+              </div>
+              {it.score != null && <span className="badge">{it.score} / 100</span>}
+            </div>
+            {it.photo_url && <FeedPhoto path={it.photo_url} alt={it.detected_item ?? 'Подарок'} />}
+            <div className="react" style={{ marginTop: 10 }}>
+              {REACTIONS.map(({ key, icon: Icon, label }) => {
+                const on = it.my_reactions.includes(key)
+                return (
+                  <button
+                    key={key}
+                    className={on ? 'on' : ''}
+                    aria-label={label}
+                    aria-pressed={on}
+                    onClick={() => run(() => api(`/groups/${groupId}/feed/${it.giver.user_id}/reactions/${key}`, { method: on ? 'DELETE' : 'POST' }))}
+                  >
+                    <Icon size={16} /> {it.reactions[key] || ''}
+                  </button>
+                )
+              })}
+              {me.data?.id !== it.giver.user_id && (
+                <button
+                  className={q.data!.my_best === it.giver.user_id ? 'on' : ''}
+                  onClick={() => run(() => api(`/groups/${groupId}/feed/best`, { method: 'PUT', body: { giver_id: it.giver.user_id } }))}
+                >
+                  <IconTrophy size={16} /> {q.data!.my_best === it.giver.user_id ? 'Ваш голос' : 'Лучший'} {it.best_votes || ''}
+                </button>
+              )}
+            </div>
+          </div>
+        )
+      })}
+      <ErrorText error={error} />
+    </>
+  )
+}
+
+function FeedPhoto({ path, alt }: { path: string; alt: string }) {
   const [src, setSrc] = useState<string | null>(null)
   useEffect(() => {
     let url: string | null = null
@@ -25,7 +101,7 @@ function AuthImage({ path, alt }: { path: string; alt: string }) {
       if (url) URL.revokeObjectURL(url)
     }
   }, [path])
-  return src ? <img src={src} alt={alt} style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 12 }} /> : null
+  return src ? <img className="feed-photo" src={src} alt={alt} /> : null
 }
 
 export default function Reveal() {
@@ -97,17 +173,7 @@ export default function Reveal() {
           )
         })}
       </div>
-      <div className="card list">
-        {list.map((p) => (
-          <div className="list-item" key={p.giver.user_id}>
-            <Avatar name={p.giver.name} url={p.giver.avatar_url} size={36} />
-            <div className="grow small">
-              <strong>{p.giver.name}</strong> дарил(а) <strong>{p.receiver.name}</strong>
-            </div>
-            {p.photo_url && <AuthImage path={p.photo_url} alt={`Подарок для ${p.receiver.name}`} />}
-          </div>
-        ))}
-      </div>
+      <FeedList groupId={g.id} />
       <ErrorText error={pairs.error} />
     </>
   )

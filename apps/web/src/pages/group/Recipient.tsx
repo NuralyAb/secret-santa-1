@@ -8,6 +8,10 @@ import { budget, money } from '../../lib/format'
 import { haptic } from '../../lib/telegram'
 import { Avatar, ErrorText, Spinner, TopBar } from '../../components/ui'
 import { ProfileCard } from '../../components/ProfileCard'
+import { Checklist } from '../../components/Checklist'
+import { MyCollab } from '../../components/Collabs'
+import { SantaDelivery } from '../../components/Delivery'
+import { Handover } from '../../components/Handover'
 import { useGroup } from './GroupLayout'
 
 export default function RecipientPage() {
@@ -31,11 +35,12 @@ export default function RecipientPage() {
     }
   }
 
-  const toggleBought = async (bought: boolean) => {
+  const toggle = async (what: 'bought' | 'wrapped', on: boolean) => {
     try {
-      await api(`/groups/${g.id}/status/bought`, { method: bought ? 'DELETE' : 'POST' })
+      await api(`/groups/${g.id}/status/${what}`, { method: on ? 'DELETE' : 'POST' })
       haptic('success')
       qc.invalidateQueries({ queryKey: ['recipient', g.id] })
+      qc.invalidateQueries({ queryKey: ['checklist', g.id] })
     } catch (e) {
       setError(e)
     }
@@ -59,7 +64,8 @@ export default function RecipientPage() {
         <Avatar name={r.name} url={r.avatar_url} size={56} />
         <div className="grow">
           <h2 style={{ margin: 0 }}>{r.name}</h2>
-          <div className="small">Бюджет: <strong>{budget(r.budget_min, r.budget_max, r.currency)}</strong></div>
+          <div className="small">Бюджет: <strong>{budget(r.budget_min, r.pooled_budget_max, r.currency)}</strong></div>
+          {r.pooled_budget_max > r.budget_max && <div className="small muted">с учетом складчины</div>}
         </div>
       </div>
 
@@ -71,9 +77,18 @@ export default function RecipientPage() {
           <IconCamera size={18} /> Оценить подарок
         </Link>
       </div>
-      <button className={`btn block ${r.bought ? 'ghost' : 'primary'}`} onClick={() => toggleBought(r.bought)}>
-        {r.bought ? 'Подарок куплен. Отменить' : 'Я купил подарок'}
-      </button>
+      <div className="row">
+        <button className={`btn grow ${r.bought ? 'ghost' : 'primary'}`} onClick={() => toggle('bought', r.bought)}>
+          {r.bought ? 'Куплен. Отменить' : 'Я купил подарок'}
+        </button>
+        <button className={`btn grow ${r.wrapped ? 'ghost' : 'pine'}`} disabled={!r.bought} onClick={() => toggle('wrapped', r.wrapped)}>
+          {r.wrapped ? 'Упакован. Отменить' : 'Упаковал'}
+        </button>
+      </div>
+
+      <div style={{ marginTop: 12 }}>
+        <Checklist groupId={g.id} />
+      </div>
 
       <div className="section-title">Вишлист</div>
       {wl.items.length === 0 ? (
@@ -82,6 +97,7 @@ export default function RecipientPage() {
         <div className="card list">
           {wl.items.map((it) => (
             <div className="list-item" key={it.id}>
+              {it.image_url && <img className="thumb" src={it.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="row" style={{ gap: 6 }}>
                   <strong>{it.title}</strong>
@@ -129,6 +145,12 @@ export default function RecipientPage() {
           <p className="small muted" style={{ margin: '6px 0 0' }}>{i.why}</p>
         </div>
       ))}
+
+      <div className="section-title">Как вручить</div>
+      <MyCollab groupId={g.id} budgetMax={r.budget_max} currency={r.currency} />
+      <div style={{ height: 12 }} />
+      <SantaDelivery groupId={g.id} />
+      <Handover groupId={g.id} />
       <ErrorText error={error} />
     </>
   )

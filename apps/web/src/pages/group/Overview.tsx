@@ -1,18 +1,22 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { IconCalendarEvent, IconConfetti, IconCopy, IconSettings, IconShare, IconWallet } from '@tabler/icons-react'
 import { api } from '../../lib/api'
-import type { Progress } from '../../lib/api'
+import type { GroupDetail, Progress } from '../../lib/api'
 import { budget, dateTime, daysUntil } from '../../lib/format'
 import { haptic, shareInvite } from '../../lib/telegram'
 import { STATUS_TEXT } from '../../lib/texts'
 import { Avatar, Bar, ErrorText, TopBar } from '../../components/ui'
 import { useGroup } from './GroupLayout'
+import { Insights } from '../../components/Insights'
+import { GroupCollabs } from '../../components/Collabs'
+import { MyDelivery } from '../../components/Delivery'
 
 export default function Overview() {
   const { group: g, refetch } = useGroup()
   const qc = useQueryClient()
+  const navigate = useNavigate()
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -74,6 +78,10 @@ export default function Overview() {
       </div>
 
       {g.draw_error && g.is_organizer && !drawn && <div className="note bad">{g.draw_error}</div>}
+      {g.repeat_relaxed && (
+        <div className="note">С прошлогодними запретами жеребьевка была невозможна, поэтому некоторые пары могли повториться.</div>
+      )}
+      {g.is_organizer && <Insights groupId={g.id} />}
 
       {drawn && (
         <div className="card stack">
@@ -107,6 +115,8 @@ export default function Overview() {
           <h3 style={{ margin: 0 }}>Раскрытие Сант</h3>
           {g.reveal_vote_open ? (
             <Link className="btn primary block" to="reveal">Проголосовать за раскрытие</Link>
+          ) : new Date(g.gift_at) > new Date() ? (
+            <p className="small muted" style={{ margin: 0 }}>Голосование откроется в день вручения, {dateTime(g.gift_at)}.</p>
           ) : g.is_organizer ? (
             <button className="btn ghost block" disabled={busy} onClick={() => act(() => api(`/groups/${g.id}/reveal/vote-start`, { method: 'POST' }))}>
               Начать голосование
@@ -118,6 +128,25 @@ export default function Overview() {
       )}
       {g.status === 'revealed' && (
         <Link className="btn primary block" to="reveal" style={{ marginBottom: 12 }}>Посмотреть, кто кому дарил</Link>
+      )}
+
+      {drawn && <GroupCollabs groupId={g.id} budgetMax={g.budget_max} />}
+      {drawn && <MyDelivery groupId={g.id} />}
+
+      {drawn && g.is_organizer && (
+        <button
+          className="btn ghost block"
+          disabled={busy}
+          style={{ marginBottom: 12 }}
+          onClick={() =>
+            act(async () => {
+              const ng = await api<GroupDetail>(`/groups/${g.id}/repeat`, { body: {} })
+              navigate(`/g/${ng.id}`)
+            })
+          }
+        >
+          Повторить в следующем году
+        </button>
       )}
 
       {!drawn && (
@@ -149,6 +178,22 @@ export default function Overview() {
         </div>
       )}
       <ErrorText error={error} />
+
+      {!drawn && !g.is_organizer && (
+        <button
+          className="btn ghost block"
+          disabled={busy}
+          onClick={() => {
+            if (confirm('Выйти из группы? Ваш вишлист в ней удалится.'))
+              act(async () => {
+                await api(`/groups/${g.id}/leave`, { method: 'POST' })
+                navigate('/', { replace: true })
+              })
+          }}
+        >
+          Выйти из группы
+        </button>
+      )}
 
       <div className="section-title">Участники ({g.members_count})</div>
       <div className="card list">
