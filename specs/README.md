@@ -18,6 +18,19 @@
 | F1 | [012-gift-profile](012-gift-profile/spec.md) | Дифференциатор |
 | F2 | [013-gift-score](013-gift-score/spec.md) | Дифференциатор |
 | R1 | [014-reveal](014-reveal/spec.md) | Бонус P1 |
+| N1 | [015-bot](015-bot/spec.md) | P1 |
+| N2 | [016-marketplace](016-marketplace/spec.md) | P1 |
+| N3 | [017-quick-questions](017-quick-questions/spec.md) | P1 |
+| N4 | [018-santa-checklist](018-santa-checklist/spec.md) | P1 |
+| N5 | [019-feed](019-feed/spec.md) | P2 |
+| N6 | [020-organizer-hints](020-organizer-hints/spec.md) | P2 |
+| N7 | [021-templates](021-templates/spec.md) | P2 |
+| N8 | [022-repeat](022-repeat/spec.md) | P2 |
+| N9 | [023-i18n](023-i18n/spec.md) | P2 |
+| N10 | [024-joint-gift](024-joint-gift/spec.md) | P3 |
+| N11 | [025-hidden-delivery](025-hidden-delivery/spec.md) | P3 |
+| N12 | [026-anti-spoiler](026-anti-spoiler/spec.md) | P3 |
+| N13 | [027-qr-handover](027-qr-handover/spec.md) | P3 |
 
 Общие правила: [constitution.md](constitution.md). Задачи: [tasks.md](tasks.md). Контракт API: `contracts/openapi.json` (генерируется из FastAPI, команда в README корня).
 
