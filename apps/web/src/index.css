@@ -90,7 +90,6 @@ img { max-width: 100%; display: block; }
 /* ---------- surfaces ---------- */
 .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
 .card h3 { margin: 0 0 10px; font-size: 16px; }
-.card.festive { border-top: 3px solid var(--gold); }
 .card.danger { background: var(--bad-soft); border-color: #f1c6c1; }
 
 /* tappable group row */
