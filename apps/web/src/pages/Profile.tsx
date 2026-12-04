@@ -1,24 +1,18 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { api, tokenStore } from '../lib/api'
 import type { GiftProfile } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { ErrorText, Field, TopBar } from '../components/ui'
 import { ProfileCard } from '../components/ProfileCard'
-import { LANGS, setLang, tr, useLang } from '../lib/i18n'
-import type { Lang } from '../lib/i18n'
+import { LANGS, tr, useLang } from '../lib/i18n'
+import { useChangeLang } from '../components/LangSwitch'
 
 export default function Profile() {
   const { me, refresh, signOut } = useAuth()
-  const qc = useQueryClient()
   const lang = useLang()
-  const changeLang = async (l: Lang) => {
-    setLang(l)
-    await api('/me', { method: 'PATCH', body: { locale: l } }).catch(() => undefined)
-    await refresh()
-    qc.invalidateQueries()
-  }
+  const changeLang = useChangeLang()
   const navigate = useNavigate()
   const [name, setName] = useState(me?.name ?? '')
   const [error, setError] = useState<unknown>(null)

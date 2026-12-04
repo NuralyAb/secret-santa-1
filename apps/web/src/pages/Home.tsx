@@ -8,11 +8,15 @@ import { budget, date, daysUntil } from '../lib/format'
 import { STATUS_TEXT } from '../lib/texts'
 import { ErrorText, Spinner, TopBar } from '../components/ui'
 import { tr } from '../lib/i18n'
+import { LangSwitch } from '../components/LangSwitch'
 
 function Landing() {
   return (
     <>
-      <div className="hero" style={{ marginTop: 24 }}>
+      <div className="lang-bar">
+        <LangSwitch />
+      </div>
+      <div className="hero" style={{ marginTop: 12 }}>
         <IconGift size={40} className="accent" />
         <h2>
           {tr('Тайный Санта')} <span className="gold">{tr('без хаоса')}</span> {tr('в чатах')}

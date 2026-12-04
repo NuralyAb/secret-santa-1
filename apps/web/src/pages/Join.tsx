@@ -9,6 +9,7 @@ import { budget, dateTime } from '../lib/format'
 import { RETURN_KEY } from '../lib/quizStore'
 import { ErrorText, Spinner, TopBar } from '../components/ui'
 import { tr } from '../lib/i18n'
+import { LangSwitch } from '../components/LangSwitch'
 
 export default function Join() {
   const { code = '' } = useParams()
@@ -39,14 +40,14 @@ export default function Join() {
   if (q.error || !q.data)
     return (
       <>
-        <TopBar title={tr('Приглашение')} back="/" />
+        <TopBar title={tr('Приглашение')} back="/" right={<LangSwitch />} />
         <ErrorText error={q.error} />
       </>
     )
   const g = q.data
   return (
     <>
-      <TopBar title={tr('Приглашение')} back="/" />
+      <TopBar title={tr('Приглашение')} back="/" right={<LangSwitch />} />
       <div className="hero">
         <IconGift size={36} className="accent" />
         <h2>{g.title}</h2>

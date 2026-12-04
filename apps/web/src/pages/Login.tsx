@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth'
 import { RETURN_KEY } from '../lib/quizStore'
 import { ErrorText, Field, Spinner, TopBar } from '../components/ui'
 import { tr } from '../lib/i18n'
+import { LangSwitch } from '../components/LangSwitch'
 
 type Mode = 'login' | 'register' | 'code'
 
@@ -103,7 +104,7 @@ export default function Login() {
 
   return (
     <>
-      <TopBar title={mode === 'register' ? tr('Регистрация') : tr('Вход')} back="/" />
+      <TopBar title={mode === 'register' ? tr('Регистрация') : tr('Вход')} back="/" right={<LangSwitch />} />
       <div className="card">
         <div className="seg" role="tablist">
           <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'on' : ''} onClick={() => switchMode('login')}>

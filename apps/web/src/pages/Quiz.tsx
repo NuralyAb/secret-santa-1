@@ -9,6 +9,7 @@ import { QUESTION_TEXT } from '../lib/texts'
 import { Bar, ErrorText, Spinner, TopBar } from '../components/ui'
 import { ProfileCard } from '../components/ProfileCard'
 import { tr } from '../lib/i18n'
+import { LangSwitch } from '../components/LangSwitch'
 
 type Answers = Record<string, string | string[]>
 
@@ -40,7 +41,7 @@ export default function Quiz() {
   if (result) {
     return (
       <>
-        <TopBar title={tr('Ваш подарочный тип')} back="/" />
+        <TopBar title={tr('Ваш подарочный тип')} back="/" right={<LangSwitch />} />
         <ProfileCard card={result} title={tr('Ваш тип')} />
         <p className="muted small">{tr('Санта увидит этот профиль как подсказку. Скрыть или пройти заново можно в профиле.')}</p>
         {me ? (
@@ -91,7 +92,7 @@ export default function Quiz() {
   const last = step === questions.length - 1
   return (
     <>
-      <TopBar title={tr('Вопрос {n} из {total}', { n: step + 1, total: questions.length })} back="/" />
+      <TopBar title={tr('Вопрос {n} из {total}', { n: step + 1, total: questions.length })} back="/" right={<LangSwitch />} />
       <Bar value={step + 1} total={questions.length} tone="red" />
       <h2 style={{ margin: '20px 0 4px' }}>{tr(text.title)}</h2>
       {text.hint && <p className="muted" style={{ marginTop: 0 }}>{tr(text.hint)}</p>}
