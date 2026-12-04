@@ -78,13 +78,13 @@ export default function Overview() {
       {drawn && (
         <div className="card stack">
           <h3 style={{ margin: 0 }}>Ваш статус</h3>
-          <Link className="btn pine block" to="recipient">Кому я дарю</Link>
+          <Link className="btn primary block" to="recipient">Кому я дарю</Link>
           {g.my_status.received ? (
             <button className="btn ghost block" disabled={busy} onClick={() => act(() => api(`/groups/${g.id}/status/received`, { method: 'DELETE' }))}>
               Отменить "подарок получен"
             </button>
           ) : (
-            <button className="btn primary block" disabled={busy} onClick={() => act(() => api(`/groups/${g.id}/status/received`, { method: 'POST' }))}>
+            <button className="btn pine block" disabled={busy} onClick={() => act(() => api(`/groups/${g.id}/status/received`, { method: 'POST' }))}>
               Я получил подарок
             </button>
           )}

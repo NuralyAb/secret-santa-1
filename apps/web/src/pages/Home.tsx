@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { IconGift, IconPlus, IconUserCircle, IconUsers } from '@tabler/icons-react'
+import { IconChevronRight, IconGift, IconPlus, IconSparkles, IconUserCircle, IconUsers } from '@tabler/icons-react'
 import { api } from '../lib/api'
 import type { GroupSummary } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -35,50 +35,92 @@ function Landing() {
   )
 }
 
+function nextStep(g: GroupSummary): string {
+  if (g.status === 'revealed') return 'Посмотрите, кто кому дарил'
+  if (g.status === 'drawn') return 'Узнайте, кому вы дарите'
+  if (g.is_organizer && g.members_count < 3) return 'Пригласите участников, нужно минимум 3'
+  return `Жеребьевка ${date(g.draw_at)}. Заполните вишлист`
+}
+
 function Groups() {
   const { me } = useAuth()
   const q = useQuery({ queryKey: ['groups'], queryFn: () => api<GroupSummary[]>('/groups') })
+  const groups = q.data ?? []
+  const upcoming = groups
+    .filter((g) => g.status !== 'revealed')
+    .map((g) => daysUntil(g.gift_at))
+    .sort((a, b) => a - b)[0]
+
   return (
     <>
       <TopBar
-        title={`Привет, ${me?.name ?? ''}`}
+        title="SantaMatch"
         right={
           <Link className="icon-btn" to="/profile" aria-label="Профиль">
             <IconUserCircle />
           </Link>
         }
       />
-      {!me?.has_gift_profile && (
-        <Link to="/quiz" className="card festive row" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <IconGift className="accent" />
-          <div className="grow">
-            <strong>Пройдите анкету за минуту</strong>
-            <div className="small muted">Ваш Санта получит подсказку, что вам подарить</div>
+      <div className="hero">
+        <h2>
+          Привет, <span className="gold">{me?.name}</span>
+        </h2>
+        <p style={{ marginBottom: 0 }}>Тайный Санта без хаоса в чатах</p>
+        <div className="hero-stats">
+          <div>
+            <b>{groups.length}</b>
+            <span>{groups.length === 1 ? 'группа' : 'групп'}</span>
           </div>
+          <div>
+            <b>{upcoming ?? '-'}</b>
+            <span>дн. до вручения</span>
+          </div>
+        </div>
+      </div>
+
+      {!me?.has_gift_profile && (
+        <Link to="/quiz" className="group-row">
+          <span className="tile"><IconSparkles /></span>
+          <div className="grow">
+            <div className="title">Пройдите анкету за минуту</div>
+            <div className="meta">Ваш Санта получит подсказку, что вам подарить</div>
+          </div>
+          <IconChevronRight className="chev" />
         </Link>
       )}
-      <Link className="btn primary block" to="/new" style={{ margin: '8px 0 4px' }}>
-        <IconPlus size={20} /> Создать группу
-      </Link>
-      <div className="section-title">Мои группы</div>
+
+      <div className="row between" style={{ margin: '24px 4px 10px' }}>
+        <span className="section-title" style={{ margin: 0 }}>Мои группы</span>
+        <Link className="btn primary sm" to="/new">
+          <IconPlus size={18} /> Создать
+        </Link>
+      </div>
       {q.isLoading && <Spinner />}
       <ErrorText error={q.error} />
-      {q.data?.length === 0 && (
-        <div className="card center muted">
-          Пока нет групп. Создайте свою или откройте ссылку-приглашение от организатора.
+      {groups.length === 0 && !q.isLoading && (
+        <div className="card center stack">
+          <IconGift size={36} className="accent" style={{ margin: '0 auto' }} />
+          <strong>Пока нет групп</strong>
+          <span className="small muted">Создайте свою или откройте ссылку-приглашение от организатора.</span>
+          <Link className="btn primary block" to="/new"><IconPlus size={20} /> Создать группу</Link>
         </div>
       )}
-      {q.data?.map((g) => (
-        <Link key={g.id} to={`/g/${g.id}`} className="card" style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>
-          <div className="row between">
-            <strong className="ellipsis">{g.title}</strong>
-            <span className={`badge${g.status === 'drawn' ? ' gold' : ''}`}>{STATUS_TEXT[g.status]}</span>
+      {groups.map((g) => (
+        <Link key={g.id} to={`/g/${g.id}`} className="group-row">
+          <span className={`tile${g.status === 'drawn' ? ' hot' : ''}`}><IconGift /></span>
+          <div className="grow" style={{ minWidth: 0 }}>
+            <div className="row between" style={{ gap: 8 }}>
+              <span className="title ellipsis">{g.title}</span>
+              <span className={`badge${g.status === 'drawn' ? ' red' : ''}`}>{STATUS_TEXT[g.status]}</span>
+            </div>
+            <div className="meta">
+              <span className="row" style={{ gap: 4 }}><IconUsers size={14} /> {g.members_count}</span>
+              <span>{budget(g.budget_min, g.budget_max, g.currency)}</span>
+              <span>Вручение {date(g.gift_at)}</span>
+            </div>
+            <div className="next">{nextStep(g)}</div>
           </div>
-          <div className="row small muted wrap" style={{ marginTop: 8 }}>
-            <span className="row" style={{ gap: 4 }}><IconUsers size={16} /> {g.members_count}</span>
-            <span>{budget(g.budget_min, g.budget_max, g.currency)}</span>
-            <span>Вручение {date(g.gift_at)}, через {daysUntil(g.gift_at)} дн.</span>
-          </div>
+          <IconChevronRight className="chev" />
         </Link>
       ))}
     </>
