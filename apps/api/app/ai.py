@@ -90,13 +90,13 @@ def _recipient_block(ctx: dict) -> str:
     return "<recipient>\n" + json.dumps(ctx, ensure_ascii=False, indent=1) + "\n</recipient>"
 
 
-def _parse(content, output_format):
+def _parse(content, output_format, model: str | None = None, system: str | None = None, max_tokens: int = 4096):
     s = get_settings()
     try:
         response = _client().messages.parse(
-            model=s.ai_model,
-            max_tokens=4096,
-            system=SYSTEM,
+            model=model or s.ai_model,
+            max_tokens=max_tokens,
+            system=system or SYSTEM,
             messages=[{"role": "user", "content": content}],
             output_format=output_format,
         )

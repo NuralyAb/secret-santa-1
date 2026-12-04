@@ -4,7 +4,7 @@ import logging
 from datetime import timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,12 +15,18 @@ from .draw import DrawImpossible, DrawInput
 from .draw import draw as run_draw
 from .models import (
     Assignment,
+    BestVote,
+    Collab,
+    Delivery,
+    DeliveryAddress,
     EmailLogin,
     Exclusion,
     GiftProfile,
     GiftScore,
     Group,
     Membership,
+    Pledge,
+    Reaction,
     User,
     WishlistItem,
     WishlistMeta,
@@ -42,7 +48,15 @@ def members_of(db: Session, group_id: str) -> list[tuple[Membership, User]]:
     return [(m, u) for m, u in rows]
 
 
-def draw_input(db: Session, group: Group) -> DrawInput:
+def previous_pairs(db: Session, group: Group) -> list[tuple[str, str]]:
+    """N8: last game's pairs as directed bans. Read inside the draw only, never returned (1.2)."""
+    if not group.previous_group_id:
+        return []
+    rows = db.scalars(select(Assignment).where(Assignment.group_id == group.previous_group_id)).all()
+    return [(a.giver_id, a.receiver_id) for a in rows]
+
+
+def draw_input(db: Session, group: Group, with_previous: bool = True) -> DrawInput:
     rows = members_of(db, group.id)
     excl = db.scalars(select(Exclusion).where(Exclusion.group_id == group.id)).all()
     return DrawInput(
@@ -50,7 +64,17 @@ def draw_input(db: Session, group: Group) -> DrawInput:
         names={u.id: u.name for _, u in rows},
         exclusions=[(e.user_a, e.user_b) for e in excl],
         families={m.user_id: m.family_tag for m, _ in rows},
+        forbidden=previous_pairs(db, group) if with_previous else (),
     )
+
+
+def pooled_budget_max(db: Session, group: Group, assignment: Assignment) -> int:
+    """N10 + constitution 3.2: a pooled gift may cost budget_max plus the pledges."""
+    collab = db.scalar(select(Collab).where(Collab.assignment_id == assignment.id))
+    if collab is None:
+        return group.budget_max
+    pledged = db.scalar(select(func.coalesce(func.sum(Pledge.amount), 0)).where(Pledge.collab_id == collab.id))
+    return group.budget_max + int(pledged or 0)
 
 
 def perform_draw(db: Session, group_id: str) -> Group:
@@ -61,12 +85,21 @@ def perform_draw(db: Session, group_id: str) -> Group:
     if group.status != "open":
         raise HTTPException(409, "Жеребьевка уже проведена")
     inp = draw_input(db, group)
+    relaxed = False
     try:
         pairs = run_draw(inp)
     except DrawImpossible as e:
-        group.draw_error = e.message
-        db.commit()
-        raise HTTPException(422, {"code": e.code, "message": e.message})
+        if not group.previous_group_id:
+            group.draw_error = e.message
+            db.commit()
+            raise HTTPException(422, {"code": e.code, "message": e.message})
+        try:  # spec 022: drop last year's bans rather than fail
+            pairs, relaxed = run_draw(draw_input(db, group, with_previous=False)), True
+        except DrawImpossible as e2:
+            group.draw_error = e2.message
+            db.commit()
+            raise HTTPException(422, {"code": e2.code, "message": e2.message})
+    group.repeat_relaxed = relaxed
     for giver, receiver in pairs.items():
         db.add(Assignment(group_id=group.id, giver_id=giver, receiver_id=receiver))
     group.status = "drawn"
@@ -144,6 +177,10 @@ def delete_account(db: Session, user: User) -> None:
     db.execute(delete(WishlistItem).where(WishlistItem.user_id == user.id))
     db.execute(delete(WishlistMeta).where(WishlistMeta.user_id == user.id))
     db.execute(delete(GiftProfile).where(GiftProfile.user_id == user.id))
+    db.execute(delete(DeliveryAddress).where(DeliveryAddress.user_id == user.id))
+    db.execute(delete(Reaction).where(Reaction.user_id == user.id))
+    db.execute(delete(BestVote).where(BestVote.voter_id == user.id))
+    db.execute(delete(Pledge).where(Pledge.user_id == user.id))
     db.execute(delete(EmailLogin).where(EmailLogin.email == (user.email or "")))
     # photos of gifts this user scored are personal too
     my_assignments = select(Assignment.id).where(Assignment.giver_id == user.id)
@@ -175,3 +212,41 @@ def cleanup_photos(db: Session) -> int:
         r.photo_key = None
     db.commit()
     return len(rows)
+
+
+def purge_delivery_addresses(db: Session) -> int:
+    """Spec 025, AC 4: addresses live until gift_at + 7 days."""
+    cutoff = utcnow() - timedelta(days=7)
+    old = select(Group.id).where(Group.gift_at < cutoff)
+    n = db.execute(delete(DeliveryAddress).where(DeliveryAddress.group_id.in_(old))).rowcount
+    db.commit()
+    return n or 0
+
+
+MOCK_STEP = timedelta(minutes=1)
+
+
+def advance_deliveries(db: Session) -> int:
+    """Mock courier: created -> courier -> delivered, one step per minute."""
+    now = utcnow()
+    moved = 0
+    for d in db.scalars(select(Delivery).where(Delivery.status != "delivered")).all():
+        if now - aware(d.updated_at) < MOCK_STEP:
+            continue
+        a = db.get(Assignment, d.assignment_id)
+        g = db.get(Group, a.group_id) if a else None
+        if a is None or g is None:
+            continue
+        if d.status == "created":
+            d.status = "courier"
+        else:
+            d.status = "delivered"
+            a.received_at = a.received_at or now
+            giver = db.get(User, a.giver_id)
+            if giver:
+                notify.notify(db, giver, "gift_handed", a.id, notify.t(giver.locale, "gift_handed", title=g.title),
+                              group_link(g))
+        d.updated_at = now
+        moved += 1
+    db.commit()
+    return moved

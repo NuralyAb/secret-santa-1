@@ -8,7 +8,8 @@ import logging
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from .db import SessionLocal
-from .services import auto_draw_due, cleanup_photos, send_gift_reminders
+from .services import (advance_deliveries, auto_draw_due, cleanup_photos, purge_delivery_addresses,
+                       send_gift_reminders)
 
 log = logging.getLogger("santamatch.scheduler")
 
@@ -29,6 +30,8 @@ def start() -> BackgroundScheduler:
     sched.add_job(_run, "interval", minutes=1, args=[auto_draw_due], id="auto_draw")
     sched.add_job(_run, "interval", hours=1, args=[send_gift_reminders], id="reminders")
     sched.add_job(_run, "interval", hours=1, args=[cleanup_photos], id="photos")
+    sched.add_job(_run, "interval", hours=6, args=[purge_delivery_addresses], id="addresses")
+    sched.add_job(_run, "interval", minutes=1, args=[advance_deliveries], id="deliveries")
     sched.start()
     _run(auto_draw_due)  # catch up after restart
     return sched

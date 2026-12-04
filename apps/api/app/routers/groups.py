@@ -44,6 +44,7 @@ class GroupCreate(BudgetFields):
     title: str = Field(min_length=1, max_length=80)
     draw_at: datetime
     gift_at: datetime
+    template: str | None = Field(None, pattern="^(office|family|friends)$")
 
     @model_validator(mode="after")
     def check_dates(self):
@@ -91,6 +92,9 @@ class GroupDetail(GroupOut):
     my_status: MyStatus
     draw_error: str | None = None
     reveal_vote_open: bool
+    template: str | None = None
+    repeat_relaxed: bool = False
+    previous_group_id: str | None = None
 
 
 def links(group: Group) -> Links:
@@ -122,6 +126,8 @@ def _detail(ctx: GroupCtx) -> GroupDetail:
     return GroupDetail(
         **base, members=members, invite=links(g), my_status=status,
         draw_error=g.draw_error if ctx.is_organizer else None, reveal_vote_open=g.reveal_vote_open,
+        template=g.template, repeat_relaxed=bool(g.repeat_relaxed) and ctx.is_organizer,
+        previous_group_id=g.previous_group_id,
     )
 
 
@@ -130,6 +136,7 @@ def create_group(body: GroupCreate, user: User = Depends(current_user), db: Sess
     g = Group(
         title=body.title.strip(), budget_min=body.budget_min, budget_max=body.budget_max, currency=body.currency,
         draw_at=body.draw_at, gift_at=body.gift_at, invite_code=new_invite_code(db), organizer_id=user.id,
+        template=body.template,
     )
     db.add(g)
     db.flush()

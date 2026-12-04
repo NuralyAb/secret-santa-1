@@ -1,0 +1,215 @@
+"""Organizer tools: templates (N7), insights and nudges (N6), repeat and leave (N8)."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+
+from .. import notify
+from ..db import aware, utcnow
+from ..deps import GroupCtx, group_ctx
+from ..models import Assignment, Exclusion, GiftProfile, Group, Membership, User, WishlistItem
+from ..services import group_link, members_of
+from .groups import GroupDetail, _detail, new_invite_code
+
+router = APIRouter(tags=["organizer"])
+
+TEMPLATES = [
+    {"key": "office", "draw_in_days": 3, "gift_in_days": 14,
+     "budget": {"KZT": [5000, 10000], "RUB": [1000, 2000], "USD": [10, 20], "EUR": [10, 20]},
+     "title": {"ru": "Офис", "en": "Office", "kk": "Кеңсе"},
+     "hint": {"ru": "Добавьте исключения для тех, кто сидит рядом и легко догадается.",
+              "en": "Add exclusions for desk neighbours who would guess too easily.",
+              "kk": "Қатар отыратын және оңай болжайтындар үшін ерекшеліктер қосыңыз."}},
+    {"key": "family", "draw_in_days": 3, "gift_in_days": 20,
+     "budget": {"KZT": [10000, 20000], "RUB": [2000, 4000], "USD": [20, 40], "EUR": [20, 40]},
+     "title": {"ru": "Семья", "en": "Family", "kk": "Отбасы"},
+     "hint": {"ru": "Укажите семьи в настройках, чтобы супруги не дарили друг другу.",
+              "en": "Set families in settings so partners do not gift each other.",
+              "kk": "Жұбайлар бір-біріне сыйламауы үшін баптауларда отбасыларды көрсетіңіз."}},
+    {"key": "friends", "draw_in_days": 2, "gift_in_days": 10,
+     "budget": {"KZT": [3000, 7000], "RUB": [700, 1500], "USD": [7, 15], "EUR": [7, 15]},
+     "title": {"ru": "Друзья", "en": "Friends", "kk": "Достар"},
+     "hint": {"ru": "Договоритесь о месте вручения заранее.",
+              "en": "Agree on where to exchange gifts in advance.",
+              "kk": "Сыйлық беретін орынды алдын ала келісіңіз."}},
+]
+
+
+def _loc(d: dict, locale: str) -> str:
+    return d.get(locale) or d["ru"]
+
+
+@router.get("/group-templates")
+def group_templates(locale: str = "ru"):
+    return {"templates": [{**t, "title": _loc(t["title"], locale), "hint": _loc(t["hint"], locale)} for t in TEMPLATES]}
+
+
+# ---------- insights and nudges (N6) ----------
+
+class Person(BaseModel):
+    user_id: str
+    name: str
+
+
+class Hint(BaseModel):
+    kind: str  # wishlist | profile | bought | families | template
+    text: str
+    count: int = 0
+    action: str | None = None  # nudge kind or "settings"
+
+
+class InsightsOut(BaseModel):
+    no_wishlist: list[Person]
+    no_profile: list[Person]
+    not_bought: int | None
+    not_received: int | None
+    hints: list[Hint]
+
+
+@router.get("/groups/{group_id}/insights", response_model=InsightsOut)
+def insights(ctx: GroupCtx = Depends(group_ctx)):
+    ctx.require_organizer()
+    db, g = ctx.db, ctx.group
+    rows = members_of(db, g.id)
+    with_items = set(db.scalars(select(WishlistItem.user_id).where(WishlistItem.group_id == g.id)).all())
+    with_profile = set(db.scalars(select(GiftProfile.user_id).where(
+        GiftProfile.user_id.in_([u.id for _, u in rows]))).all())
+    no_wl = [Person(user_id=u.id, name=u.name) for _, u in rows if u.id not in with_items and not u.deleted_at]
+    no_pr = [Person(user_id=u.id, name=u.name) for _, u in rows if u.id not in with_profile and not u.deleted_at]
+    not_bought = not_received = None
+    hints: list[Hint] = []
+    if g.status != "open":
+        total = db.scalar(select(func.count()).select_from(Assignment).where(Assignment.group_id == g.id))
+        bought = db.scalar(select(func.count()).select_from(Assignment).where(
+            Assignment.group_id == g.id, Assignment.bought_at.is_not(None)))
+        received = db.scalar(select(func.count()).select_from(Assignment).where(
+            Assignment.group_id == g.id, Assignment.received_at.is_not(None)))
+        not_bought, not_received = total - bought, total - received
+        if not_bought:
+            hints.append(Hint(kind="bought", count=not_bought, action="bought",
+                              text=f"{not_bought} из {total} еще не купили подарок"))
+    if no_wl:
+        hints.append(Hint(kind="wishlist", count=len(no_wl), action="wishlist",
+                          text=f"У {len(no_wl)} участников пустой вишлист"))
+    if no_pr:
+        hints.append(Hint(kind="profile", count=len(no_pr), action="profile",
+                          text=f"{len(no_pr)} участников не прошли анкету"))
+    if g.status == "open" and g.template == "family" and not any(m.family_tag for m, _ in rows):
+        hints.append(Hint(kind="families", action="settings",
+                          text="Укажите семьи, чтобы супруги не дарили друг другу"))
+    if g.status == "open" and len(rows) < 3:
+        hints.append(Hint(kind="members", count=3 - len(rows), action="invite",
+                          text=f"Пригласите еще {3 - len(rows)}, чтобы провести жеребьевку"))
+    return InsightsOut(no_wishlist=no_wl, no_profile=no_pr, not_bought=not_bought, not_received=not_received,
+                       hints=hints)
+
+
+class NudgeIn(BaseModel):
+    kind: str = Field(pattern="^(wishlist|profile|bought)$")
+
+
+class NudgeOut(BaseModel):
+    sent: int
+
+
+@router.post("/groups/{group_id}/nudge", response_model=NudgeOut)
+def nudge(body: NudgeIn, ctx: GroupCtx = Depends(group_ctx)):
+    ctx.require_organizer()
+    db, g = ctx.db, ctx.group
+    day = utcnow().date().isoformat()
+    if body.kind == "bought":
+        if g.status == "open":
+            raise HTTPException(409, "Жеребьевка еще не проведена")
+        ids = db.scalars(select(Assignment.giver_id).where(Assignment.group_id == g.id,
+                                                           Assignment.bought_at.is_(None))).all()
+        targets = [db.get(User, i) for i in ids]
+    else:
+        info = insights(ctx)
+        people = info.no_wishlist if body.kind == "wishlist" else info.no_profile
+        targets = [db.get(User, p.user_id) for p in people]
+    days = max(0, (aware(g.gift_at).date() - utcnow().date()).days)
+    sent = 0
+    for u in targets:
+        if u is None or u.deleted_at:
+            continue
+        text = notify.t(u.locale, f"nudge_{body.kind}", title=g.title, days=days, budget=notify.fmt_budget(g))
+        if notify.notify(db, u, f"nudge_{body.kind}", f"{g.id}:{day}", text, group_link(g)):
+            sent += 1
+    db.commit()
+    return NudgeOut(sent=sent)  # only a number (constitution 1.4)
+
+
+# ---------- repeat and leave (N8) ----------
+
+class RepeatIn(BaseModel):
+    title: str | None = Field(None, min_length=1, max_length=80)
+    draw_at: datetime | None = None
+    gift_at: datetime | None = None
+
+
+def _next_year(d: datetime) -> datetime:
+    d = aware(d)
+    try:
+        return d.replace(year=d.year + 1)
+    except ValueError:  # 29 February
+        return d + timedelta(days=365)
+
+
+@router.post("/groups/{group_id}/repeat", response_model=GroupDetail, status_code=201)
+def repeat(body: RepeatIn, ctx: GroupCtx = Depends(group_ctx)):
+    ctx.require_organizer()
+    db, old = ctx.db, ctx.group
+    if old.status == "open":
+        raise HTTPException(409, "Повторить можно после жеребьевки")
+    draw_at = aware(body.draw_at) if body.draw_at else _next_year(old.draw_at)
+    gift_at = aware(body.gift_at) if body.gift_at else _next_year(old.gift_at)
+    if draw_at < utcnow():
+        draw_at = utcnow() + timedelta(days=3)
+    if gift_at < draw_at:
+        gift_at = draw_at + timedelta(days=11)
+    title = body.title or old.title
+    g = Group(title=title.strip(), budget_min=old.budget_min, budget_max=old.budget_max, currency=old.currency,
+              draw_at=draw_at, gift_at=gift_at, invite_code=new_invite_code(db), organizer_id=ctx.user.id,
+              template=old.template, previous_group_id=old.id)
+    db.add(g)
+    db.flush()
+    me = None
+    for m, u in members_of(db, old.id):
+        if u.deleted_at:
+            continue
+        nm = Membership(group_id=g.id, user_id=u.id, role="organizer" if u.id == ctx.user.id else "member",
+                        family_tag=m.family_tag)
+        db.add(nm)
+        if u.id == ctx.user.id:
+            me = nm
+    active = {u.id for _, u in members_of(db, old.id) if not u.deleted_at}
+    for e in db.scalars(select(Exclusion).where(Exclusion.group_id == old.id)).all():
+        if e.user_a in active and e.user_b in active:
+            db.add(Exclusion(group_id=g.id, user_a=e.user_a, user_b=e.user_b))
+    db.flush()
+    for _, u in members_of(db, g.id):
+        if u.id != ctx.user.id:
+            notify.notify(db, u, "repeat_added", g.id,
+                          notify.t(u.locale, "repeat_added", title=g.title, budget=notify.fmt_budget(g)), group_link(g))
+    db.commit()
+    return _detail(GroupCtx(group=g, membership=me, user=ctx.user, db=db))
+
+
+@router.post("/groups/{group_id}/leave", status_code=204)
+def leave(ctx: GroupCtx = Depends(group_ctx)):
+    if ctx.is_organizer:
+        raise HTTPException(422, "Организатор не может выйти. Передайте группу или удалите участников.")
+    if ctx.group.status != "open":
+        raise HTTPException(409, "После жеребьевки выйти нельзя")
+    db = ctx.db
+    from sqlalchemy import delete
+
+    db.execute(delete(Exclusion).where(Exclusion.group_id == ctx.group.id,
+                                       (Exclusion.user_a == ctx.user.id) | (Exclusion.user_b == ctx.user.id)))
+    db.execute(delete(WishlistItem).where(WishlistItem.group_id == ctx.group.id, WishlistItem.user_id == ctx.user.id))
+    db.delete(ctx.membership)
+    db.commit()

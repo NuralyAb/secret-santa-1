@@ -26,6 +26,16 @@ TEXTS = {
         "login": "Код для входа в SantaMatch: {code}. Или откройте ссылку: {link}. Срок действия 15 минут.",
         "login_subject": "Вход в SantaMatch",
         "open_app": "Открыть",
+        "nudge_wishlist": 'Организатор группы "{title}" напоминает: добавьте пару идей в вишлист, Санте будет проще.',
+        "nudge_profile": 'Организатор группы "{title}" напоминает: пройдите анкету за минуту, это подсказка вашему Санте.',
+        "nudge_bought": 'До вручения в группе "{title}" осталось {days} дн. Самое время купить подарок. Бюджет: {budget}.',
+        "repeat_added": 'Вас добавили в новую игру "{title}". Бюджет {budget}. Если не участвуете, выйдите из группы до жеребьевки.',
+        "gift_on_way": 'Вам едет подарок от Тайного Санты в группе "{title}". Трек: {tracking}.',
+        "gift_handed": 'Ваш подопечный в группе "{title}" получил подарок.',
+        "bot_welcome": "Привет! Это SantaMatch: Тайный Санта без хаоса в чатах. Откройте приложение, чтобы создать группу или вступить по приглашению.",
+        "bot_join": "Вас пригласили в Тайного Санту. Нажмите кнопку, чтобы вступить.",
+        "bot_help": "Я присылаю результаты жеребьевки, сообщения от Санты и напоминания. Все остальное в приложении.",
+        "bot_join_btn": "Вступить",
     },
     "en": {
         "drawn": 'The draw in "{title}" is done. See who you are gifting.',
@@ -37,12 +47,43 @@ TEXTS = {
         "login": "Your SantaMatch login code: {code}. Or open the link: {link}. Valid for 15 minutes.",
         "login_subject": "Sign in to SantaMatch",
         "open_app": "Open",
+        "nudge_wishlist": 'The organizer of "{title}" reminds you to add a few ideas to your wishlist.',
+        "nudge_profile": 'The organizer of "{title}" reminds you to take the one-minute quiz. It helps your Santa.',
+        "nudge_bought": '{days} day(s) left in "{title}". Time to buy the gift. Budget: {budget}.',
+        "repeat_added": 'You were added to a new game "{title}". Budget {budget}. Leave the group before the draw if you are out.',
+        "gift_on_way": 'A gift from your Secret Santa in "{title}" is on its way. Tracking: {tracking}.',
+        "gift_handed": 'Your giftee in "{title}" received the gift.',
+        "bot_welcome": "Hi! This is SantaMatch: Secret Santa without chat chaos. Open the app to create a group or join by invite.",
+        "bot_join": "You are invited to a Secret Santa. Tap the button to join.",
+        "bot_help": "I send draw results, messages from your Santa and reminders. Everything else is in the app.",
+        "bot_join_btn": "Join",
+    },
+    "kk": {
+        "drawn": '"{title}" тобында жеребе тартылды. Кімге сыйлық беретініңізді біліңіз.',
+        "draw_failed": '"{title}" тобында автоматты жеребе өтпеді: {reason}',
+        "msg_from_santa": '"{title}" тобында Құпия Сантадан жаңа хабарлама.',
+        "msg_from_recipient": '"{title}" тобында сыйлық алушыңыздан жаңа хабарлама.',
+        "gift_soon": '"{title}" тобында сыйлық беруге {days} күн қалды. Бюджет: {budget}.',
+        "budget_changed": 'Ұйымдастырушы "{title}" тобының бюджетін өзгертті: {budget}.',
+        "login": "SantaMatch-қа кіру коды: {code}. Немесе сілтемені ашыңыз: {link}. 15 минут жарамды.",
+        "login_subject": "SantaMatch-қа кіру",
+        "open_app": "Ашу",
+        "nudge_wishlist": '"{title}" тобының ұйымдастырушысы еске салады: тілектер тізіміне бірнеше идея қосыңыз.',
+        "nudge_profile": '"{title}" тобының ұйымдастырушысы еске салады: бір минуттық сауалнамадан өтіңіз, бұл Сантаңызға көмектеседі.',
+        "nudge_bought": '"{title}" тобында сыйлық беруге {days} күн қалды. Сыйлық сатып алатын уақыт. Бюджет: {budget}.',
+        "repeat_added": 'Сізді "{title}" жаңа ойынына қосты. Бюджет {budget}. Қатыспасаңыз, жеребеге дейін топтан шығыңыз.',
+        "gift_on_way": '"{title}" тобында Құпия Сантадан сыйлық келе жатыр. Трек: {tracking}.',
+        "gift_handed": '"{title}" тобындағы сыйлық алушыңыз сыйлықты алды.',
+        "bot_welcome": "Сәлем! Бұл SantaMatch: чаттағы шатасусыз Құпия Санта. Топ құру немесе шақыру арқылы кіру үшін қосымшаны ашыңыз.",
+        "bot_join": "Сізді Құпия Сантаға шақырды. Қосылу үшін батырманы басыңыз.",
+        "bot_help": "Мен жеребе нәтижесін, Сантаның хабарламаларын және еске салғыштарды жіберемін. Қалғанының бәрі қосымшада.",
+        "bot_join_btn": "Қосылу",
     },
 }
 
 
 def t(locale: str, key: str, **kw) -> str:
-    table = TEXTS.get(locale) or TEXTS["ru"]  # kk falls back to ru until translated
+    table = TEXTS.get(locale) or TEXTS["ru"]
     return table.get(key, TEXTS["ru"][key]).format(**kw)
 
 
@@ -50,11 +91,11 @@ def fmt_budget(group) -> str:
     return f"{group.budget_min:,}-{group.budget_max:,} {group.currency}".replace(",", " ")
 
 
-def _send_telegram(chat_id: int, text: str, url: str | None) -> None:
+def _send_telegram(chat_id: int, text: str, url: str | None, button: str | None = None) -> None:
     s = get_settings()
     payload: dict = {"chat_id": chat_id, "text": text}
     if url:
-        payload["reply_markup"] = {"inline_keyboard": [[{"text": t("ru", "open_app"), "web_app": {"url": url}}]]}
+        payload["reply_markup"] = {"inline_keyboard": [[{"text": button or t("ru", "open_app"), "web_app": {"url": url}}]]}
     httpx.post(f"https://api.telegram.org/bot{s.telegram_bot_token}/sendMessage", json=payload, timeout=10)
 
 

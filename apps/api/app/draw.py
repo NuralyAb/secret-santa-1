@@ -31,10 +31,12 @@ class DrawInput:
     names: Mapping[str, str] = field(default_factory=dict)
     exclusions: Iterable[tuple[str, str]] = ()
     families: Mapping[str, str | None] = field(default_factory=dict)
+    forbidden: Iterable[tuple[str, str]] = ()  # directed (giver, receiver), e.g. last year's pairs (N8)
 
     def __post_init__(self) -> None:
         self.participants = list(dict.fromkeys(self.participants))
         self._excluded = {frozenset(p) for p in self.exclusions if p[0] != p[1]}
+        self._forbidden = set(self.forbidden)
 
     def name(self, uid: str) -> str:
         return self.names.get(uid, uid)
@@ -42,7 +44,7 @@ class DrawInput:
     def allowed(self, giver: str, receiver: str) -> bool:
         if giver == receiver:
             return False
-        if frozenset((giver, receiver)) in self._excluded:
+        if frozenset((giver, receiver)) in self._excluded or (giver, receiver) in self._forbidden:
             return False
         fam_g, fam_r = self.families.get(giver), self.families.get(receiver)
         return not (fam_g and fam_g == fam_r)

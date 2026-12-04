@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     telegram_bot_token: str = ""
     telegram_bot_username: str = ""
     telegram_app_name: str = "app"
+    telegram_webhook_secret: str = ""
 
     mail_driver: str = "console"  # console | resend
     resend_api_key: str = ""
@@ -25,6 +26,10 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     ai_model: str = "claude-opus-5-5"
     ai_timeout_seconds: float = 20.0
+    ai_fast_model: str = "claude-haiku-5-5"  # anti-spoiler: short, cheap checks
+
+    delivery_key: str = ""  # Fernet key; empty means derived from jwt_secret (dev only)
+    delivery_provider: str = "mock"
 
     upload_dir: str = "./uploads"
     scheduler_enabled: bool = True

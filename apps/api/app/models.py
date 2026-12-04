@@ -77,6 +77,9 @@ class Group(Base):
     organizer_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     reveal_vote_open: Mapped[bool] = mapped_column(Boolean, default=False)
     draw_error: Mapped[str | None] = mapped_column(Text)
+    template: Mapped[str | None] = mapped_column(String(20))
+    previous_group_id: Mapped[str | None] = mapped_column(String(36))
+    repeat_relaxed: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -112,6 +115,7 @@ class WishlistItem(Base):
     comment: Mapped[str | None] = mapped_column(Text)
     url: Mapped[str | None] = mapped_column(String(1000))
     price: Mapped[int | None] = mapped_column(Integer)
+    image_url: Mapped[str | None] = mapped_column(String(1000))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -139,6 +143,10 @@ class Assignment(Base):
     receiver_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     bought_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    viewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ideas_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    wrapped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    handover_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
 
 
 class Message(Base):
@@ -150,6 +158,8 @@ class Message(Base):
     assignment_id: Mapped[str] = mapped_column(ForeignKey("assignments.id", ondelete="CASCADE"), index=True)
     sender_role: Mapped[str] = mapped_column(String(8))  # santa | receiver
     body: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(10), default="text")  # text | question | answer
+    payload: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -193,3 +203,76 @@ class IdeaCache(Base):
     fingerprint: Mapped[str] = mapped_column(String(64))
     ideas: Mapped[list] = mapped_column(JSON)
     source: Mapped[str] = mapped_column(String(10))  # ai | catalog
+
+
+class Reaction(Base):
+    """N5: reactions on a revealed pair, keyed by the pair's giver."""
+
+    __tablename__ = "reactions"
+
+    group_id: Mapped[str] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), primary_key=True)
+    giver_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10), primary_key=True)
+
+
+class BestVote(Base):
+    __tablename__ = "best_votes"
+
+    group_id: Mapped[str] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), primary_key=True)
+    voter_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    giver_id: Mapped[str] = mapped_column(String(36))
+
+
+class Collab(Base):
+    """N10: one pooled gift per pair. Never shown to the pair's receiver."""
+
+    __tablename__ = "collabs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    group_id: Mapped[str] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), index=True)
+    assignment_id: Mapped[str] = mapped_column(ForeignKey("assignments.id", ondelete="CASCADE"), unique=True)
+    title: Mapped[str] = mapped_column(String(200))
+    target: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Pledge(Base):
+    __tablename__ = "pledges"
+
+    collab_id: Mapped[str] = mapped_column(ForeignKey("collabs.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    amount: Mapped[int] = mapped_column(Integer)
+
+
+class DeliveryAddress(Base):
+    """N11: encrypted at rest, readable only by its owner (constitution 4.1)."""
+
+    __tablename__ = "delivery_addresses"
+
+    group_id: Mapped[str] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    data_enc: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class Delivery(Base):
+    __tablename__ = "deliveries"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    assignment_id: Mapped[str] = mapped_column(ForeignKey("assignments.id", ondelete="CASCADE"), unique=True)
+    provider: Mapped[str] = mapped_column(String(20))
+    tracking: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(12), default="created")  # created | courier | delivered
+    size: Mapped[str] = mapped_column(String(2), default="S")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class LinkPreviewCache(Base):
+    __tablename__ = "link_previews"
+
+    url_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSON)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

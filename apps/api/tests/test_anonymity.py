@@ -10,7 +10,7 @@ from app.main import app
 
 FORBIDDEN_FIELDS = {"giver_id", "assignment_id", "sender_user_id"}
 # Fields that legitimately list every member of the group, not pairs.
-MEMBER_LISTS = {"members", "families", "pairs"}
+MEMBER_LISTS = {"members", "families", "pairs", "no_wishlist", "no_profile"}
 
 
 def strip_member_lists(obj):

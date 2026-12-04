@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field, HttpUrl
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import ai, notify
+from .. import ai, notify, questions, spoiler
 from .. import profile as gp
 from ..budget import budget_subscore, is_over_budget
 from ..catalog import fallback_ideas
@@ -43,7 +43,8 @@ from ..models import (
     WishlistItem,
     WishlistMeta,
 )
-from ..services import group_link
+from ..security import current_user
+from ..services import group_link, pooled_budget_max
 
 router = APIRouter(tags=["pairs"])
 
@@ -55,6 +56,7 @@ class ItemIn(BaseModel):
     comment: str | None = Field(None, max_length=1000)
     url: HttpUrl | None = None
     price: int | None = Field(None, ge=0, le=100_000_000)
+    image_url: HttpUrl | None = None
 
 
 class ItemOut(BaseModel):
@@ -63,7 +65,13 @@ class ItemOut(BaseModel):
     comment: str | None
     url: str | None
     price: int | None
+    image_url: str | None = None
     over_budget: bool
+
+
+def _item_out(i: WishlistItem, budget_max: int) -> ItemOut:
+    return ItemOut(id=i.id, title=i.title, comment=i.comment, url=i.url, price=i.price, image_url=i.image_url,
+                   over_budget=is_over_budget(i.price, budget_max))
 
 
 class MetaIn(BaseModel):
@@ -82,8 +90,7 @@ def _items(db: Session, group: Group, user_id: str) -> list[ItemOut]:
         select(WishlistItem).where(WishlistItem.group_id == group.id, WishlistItem.user_id == user_id)
         .order_by(WishlistItem.created_at)
     ).all()
-    return [ItemOut(id=i.id, title=i.title, comment=i.comment, url=i.url, price=i.price,
-                    over_budget=is_over_budget(i.price, group.budget_max)) for i in rows]
+    return [_item_out(i, group.budget_max) for i in rows]
 
 
 def _wishlist(db: Session, group: Group, user_id: str) -> WishlistOut:
@@ -104,11 +111,11 @@ def add_item(body: ItemIn, ctx: GroupCtx = Depends(group_ctx)):
     if count >= 30:
         raise HTTPException(422, "В вишлисте не больше 30 позиций")
     item = WishlistItem(group_id=ctx.group.id, user_id=ctx.user.id, title=body.title.strip(), comment=body.comment,
-                        url=str(body.url) if body.url else None, price=body.price)
+                        url=str(body.url) if body.url else None, price=body.price,
+                        image_url=str(body.image_url) if body.image_url else None)
     ctx.db.add(item)
     ctx.db.commit()
-    return ItemOut(id=item.id, title=item.title, comment=item.comment, url=item.url, price=item.price,
-                   over_budget=is_over_budget(item.price, ctx.group.budget_max))
+    return _item_out(item, ctx.group.budget_max)
 
 
 def _own_item(ctx: GroupCtx, item_id: str) -> WishlistItem:
@@ -123,9 +130,9 @@ def update_item(item_id: str, body: ItemIn, ctx: GroupCtx = Depends(group_ctx)):
     item = _own_item(ctx, item_id)
     item.title, item.comment = body.title.strip(), body.comment
     item.url, item.price = (str(body.url) if body.url else None), body.price
+    item.image_url = str(body.image_url) if body.image_url else None
     ctx.db.commit()
-    return ItemOut(id=item.id, title=item.title, comment=item.comment, url=item.url, price=item.price,
-                   over_budget=is_over_budget(item.price, ctx.group.budget_max))
+    return _item_out(item, ctx.group.budget_max)
 
 
 @router.delete("/groups/{group_id}/wishlist/items/{item_id}", status_code=204)
@@ -152,7 +159,7 @@ def copy_wishlist(source_group_id: str, ctx: GroupCtx = Depends(group_ctx)):
     for i in db.scalars(select(WishlistItem).where(WishlistItem.group_id == source_group_id,
                                                    WishlistItem.user_id == ctx.user.id)).all():
         db.add(WishlistItem(group_id=ctx.group.id, user_id=ctx.user.id, title=i.title, comment=i.comment,
-                            url=i.url, price=i.price))
+                            url=i.url, price=i.price, image_url=i.image_url))
     db.commit()
     return _wishlist(db, ctx.group, ctx.user.id)
 
@@ -178,6 +185,8 @@ class RecipientOut(BaseModel):
     budget_max: int
     currency: str
     bought: bool
+    pooled_budget_max: int
+    wrapped: bool
 
 
 def _profile_card(db: Session, user_id: str) -> GiftProfileCard | None:
@@ -193,10 +202,14 @@ def my_recipient(ctx: GroupCtx = Depends(group_ctx)):
     a = ctx.as_giver()
     r = ctx.db.get(User, a.receiver_id)
     g = ctx.group
+    if a.viewed_at is None:  # checklist step "wishlist" (N4)
+        a.viewed_at = utcnow()
+        ctx.db.commit()
     return RecipientOut(
         user_id=r.id, name=r.name, avatar_url=r.avatar_url, wishlist=_wishlist(ctx.db, g, r.id),
         gift_profile=_profile_card(ctx.db, r.id), budget_min=g.budget_min, budget_max=g.budget_max,
         currency=g.currency, bought=a.bought_at is not None,
+        pooled_budget_max=pooled_budget_max(ctx.db, g, a), wrapped=a.wrapped_at is not None,
     )
 
 
@@ -206,7 +219,7 @@ def recipient_context(ctx: GroupCtx, a: Assignment) -> dict:
     wl = _wishlist(db, g, a.receiver_id)
     card = _profile_card(db, a.receiver_id)
     return {
-        "budget": {"min": g.budget_min, "max": g.budget_max, "currency": g.currency},
+        "budget": {"min": g.budget_min, "max": pooled_budget_max(db, g, a), "currency": g.currency},
         "wishlist": [{"title": i.title, "comment": i.comment, "price": i.price} for i in wl.items],
         "do_not_give": wl.do_not_give,
         "sizes": wl.sizes,
@@ -222,7 +235,11 @@ CHAT_PER_MINUTE = 30
 
 
 class MessageIn(BaseModel):
-    body: str = Field(min_length=1, max_length=1000)
+    body: str | None = Field(None, max_length=1000)
+    question_key: str | None = None  # N3: Santa asks a ready-made question
+    answer_to: int | None = None  # N3: receiver answers it
+    option: str | None = Field(None, max_length=200)
+    force: bool = False  # N12: send despite a spoiler warning
 
 
 class MessageOut(BaseModel):
@@ -230,6 +247,12 @@ class MessageOut(BaseModel):
     body: str
     mine: bool
     created_at: datetime
+    kind: str = "text"
+    payload: dict | None = None
+
+
+class SpoilerIn(BaseModel):
+    body: str = Field(min_length=1, max_length=1000)
 
 
 def _chat_assignment(ctx: GroupCtx, chat: ChatRole) -> tuple[Assignment, str]:
@@ -238,39 +261,106 @@ def _chat_assignment(ctx: GroupCtx, chat: ChatRole) -> tuple[Assignment, str]:
     return ctx.as_receiver(), "receiver"
 
 
+def _payload_for(m: Message, locale: str) -> dict | None:
+    """Questions are rendered in the reader's language."""
+    p = m.payload or None
+    if p and m.kind == "question" and p.get("key") in questions.Q:
+        return {**p, "text": questions.text(p["key"], locale),
+                "options": [o for o in questions.catalog(locale) if o["key"] == p["key"]][0]["options"]
+                + [{"key": questions.FREE_TEXT, "label": questions.OTHER_LABEL.get(locale, "Свой ответ")}]}
+    return p
+
+
+def _out(m: Message, my_role: str, locale: str) -> MessageOut:
+    body = m.body
+    if m.kind == "question" and (m.payload or {}).get("key") in questions.Q:
+        body = questions.text(m.payload["key"], locale)
+    return MessageOut(id=m.id, body=body, mine=m.sender_role == my_role, created_at=aware(m.created_at),
+                      kind=m.kind or "text", payload=_payload_for(m, locale))
+
+
+@router.get("/chat/questions")
+def chat_questions(user: User = Depends(current_user)):
+    return {"questions": questions.catalog(user.locale)}
+
+
 @router.get("/groups/{group_id}/chat/{chat}", response_model=list[MessageOut])
 def read_chat(chat: ChatRole, after: int = 0, ctx: GroupCtx = Depends(group_ctx)):
     a, my_role = _chat_assignment(ctx, chat)
     rows = ctx.db.scalars(
         select(Message).where(Message.assignment_id == a.id, Message.id > after).order_by(Message.id).limit(200)
     ).all()
-    return [MessageOut(id=m.id, body=m.body, mine=m.sender_role == my_role, created_at=aware(m.created_at)) for m in rows]
+    return [_out(m, my_role, ctx.user.locale) for m in rows]
 
 
-@router.post("/groups/{group_id}/chat/{chat}", response_model=MessageOut, status_code=201)
-def send_message(chat: ChatRole, body: MessageIn, ctx: GroupCtx = Depends(group_ctx)):
-    a, my_role = _chat_assignment(ctx, chat)
-    text = body.body.strip()
-    if not text:
-        raise HTTPException(422, "Сообщение пустое")
+@router.post("/groups/{group_id}/chat/recipient/check", response_model=spoiler.SpoilerCheck)
+def check_spoiler(body: SpoilerIn, ctx: GroupCtx = Depends(group_ctx)):
+    """N12: only the Santa of the pair may ask."""
+    ctx.as_giver()
+    return spoiler.check(body.body.strip(), ctx.user)
+
+
+def _rate_limit(user_id: str) -> None:
     now = time.monotonic()
-    q = _rate[ctx.user.id]
+    q = _rate[user_id]
     while q and now - q[0] > 60:
         q.popleft()
     if len(q) >= CHAT_PER_MINUTE:
         raise HTTPException(429, "Слишком много сообщений, подождите минуту")
     q.append(now)
 
-    m = Message(assignment_id=a.id, sender_role=my_role, body=text)
-    ctx.db.add(m)
-    ctx.db.flush()
-    other = ctx.db.get(User, a.receiver_id if my_role == "santa" else a.giver_id)
+
+@router.post("/groups/{group_id}/chat/{chat}", response_model=MessageOut, status_code=201)
+def send_message(chat: ChatRole, body: MessageIn, ctx: GroupCtx = Depends(group_ctx)):
+    a, my_role = _chat_assignment(ctx, chat)
+    db = ctx.db
+    kind, payload, text = "text", None, (body.body or "").strip()
+
+    if body.question_key is not None:
+        if my_role != "santa":
+            raise HTTPException(422, "Готовые вопросы задает только Санта")
+        if body.question_key not in questions.Q:
+            raise HTTPException(422, "Неизвестный вопрос")
+        kind, payload = "question", {"key": body.question_key, "answer": None}
+        text = questions.text(body.question_key, ctx.user.locale)
+    elif body.answer_to is not None:
+        if my_role != "receiver":
+            raise HTTPException(422, "Отвечает на вопрос подопечный")
+        q = db.get(Message, body.answer_to)
+        if q is None or q.assignment_id != a.id or q.kind != "question":
+            raise HTTPException(404, "Вопрос не найден")
+        if (q.payload or {}).get("answer") is not None:
+            raise HTTPException(409, "На этот вопрос уже есть ответ")
+        key = q.payload["key"]
+        option = (body.option or "").strip()
+        label = questions.label(key, option, ctx.user.locale)
+        if label is None:
+            if not option or option == questions.FREE_TEXT or len(option) > 200:
+                raise HTTPException(422, "Выберите вариант или напишите ответ до 200 символов")
+            label = option
+        text = label
+        kind, payload = "answer", {"question_id": q.id, "key": key, "option": option}
+        q.payload = {**q.payload, "answer": label}
+    else:
+        if not text:
+            raise HTTPException(422, "Сообщение пустое")
+        if my_role == "santa" and not body.force:
+            verdict = spoiler.local_check(text, ctx.user)
+            if verdict.risk == "high":
+                raise HTTPException(409, {"code": "spoiler", "message": "Сообщение может вас выдать",
+                                          "reasons": verdict.reasons})
+
+    _rate_limit(ctx.user.id)
+    m = Message(assignment_id=a.id, sender_role=my_role, body=text, kind=kind, payload=payload)
+    db.add(m)
+    db.flush()
+    other = db.get(User, a.receiver_id if my_role == "santa" else a.giver_id)
     key = "msg_from_santa" if my_role == "santa" else "msg_from_recipient"
     bucket = int(time.time() // 300)
-    notify.notify(ctx.db, other, "message", f"{a.id}:{my_role}:{bucket}",
+    notify.notify(db, other, "message", f"{a.id}:{my_role}:{bucket}",
                   notify.t(other.locale, key, title=ctx.group.title), group_link(ctx.group))
-    ctx.db.commit()
-    return MessageOut(id=m.id, body=m.body, mine=True, created_at=aware(m.created_at))
+    db.commit()
+    return _out(m, my_role, ctx.user.locale)
 
 
 # ---------- statuses (M7) ----------
@@ -312,6 +402,10 @@ class IdeasOut(BaseModel):
 def ideas(ctx: GroupCtx = Depends(group_ctx)):
     a = ctx.as_giver()
     g = ctx.group
+    if a.ideas_at is None:
+        a.ideas_at = utcnow()
+        ctx.db.commit()
+    budget_max = pooled_budget_max(ctx.db, g, a)
     context = recipient_context(ctx, a)
     fp = hashlib.sha256(json.dumps(context, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     cached = ctx.db.get(IdeaCache, a.id)
@@ -320,12 +414,12 @@ def ideas(ctx: GroupCtx = Depends(group_ctx)):
     items, source = None, "catalog"
     if ai.available():
         try:
-            items, source = ai.generate_ideas(context, g.budget_min, g.budget_max, g.currency, ctx.user.locale), "ai"
+            items, source = ai.generate_ideas(context, g.budget_min, budget_max, g.currency, ctx.user.locale), "ai"
         except ai.AIUnavailable:
             items = None
     if items is None:
         archetype = context["profile"]["archetype"] if context["profile"] else None
-        items, source = fallback_ideas(archetype, g.budget_min, g.budget_max), "catalog"
+        items, source = fallback_ideas(archetype, g.budget_min, budget_max), "catalog"
     cache = cached or IdeaCache(assignment_id=a.id)
     cache.fingerprint, cache.ideas, cache.source = fp, items, source
     ctx.db.add(cache)
@@ -411,13 +505,15 @@ async def gift_score(
         price_used, price_source = (result.estimated_price.min + result.estimated_price.max) // 2, "estimate"
     else:
         price_used, price_source = None, "unknown"
-    bc = budget_subscore(price_used, g.budget_min, g.budget_max)
+    budget_max = pooled_budget_max(ctx.db, g, a)
+    bc = budget_subscore(price_used, g.budget_min, budget_max)
     sub = result.subscores.model_dump()
     total = total_score(sub, bc.subscore, bc.warnings)
     expl = result.explanations.model_dump()
     budget_text = (f"Цена {price_used} {g.currency}"
                    + (" (примерно)" if price_source == "estimate" else "")
-                   + f", бюджет группы {g.budget_min}-{g.budget_max} {g.currency}.") if price_used is not None \
+                   + f", бюджет {g.budget_min}-{budget_max} {g.currency}"
+                   + (" с учетом складчины." if budget_max > g.budget_max else ".")) if price_used is not None \
         else "Цена неизвестна."
     criteria = [CriterionOut(key=k, weight=w, points=total.weighted[k],
                              explanation=budget_text if k == "budget" else expl.get(k, ""))
