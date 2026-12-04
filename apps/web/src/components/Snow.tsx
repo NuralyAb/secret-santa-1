@@ -37,7 +37,7 @@ export function Snow() {
     let raf = 0
     const tick = () => {
       ctx.clearRect(0, 0, w, h)
-      ctx.fillStyle = 'rgba(196, 180, 148, 0.4)'
+      ctx.fillStyle = 'rgba(163, 40, 79, 0.16)'
       for (const f of flakes) {
         f.y += f.s
         f.d += 0.01

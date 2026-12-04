@@ -8,37 +8,7 @@ import { budget, date, daysUntil } from '../lib/format'
 import { STATUS_TEXT } from '../lib/texts'
 import { ErrorText, Spinner, TopBar } from '../components/ui'
 import { tr } from '../lib/i18n'
-import { LangSwitch } from '../components/LangSwitch'
-
-function Landing() {
-  return (
-    <>
-      <div className="lang-bar">
-        <LangSwitch />
-      </div>
-      <div className="hero" style={{ marginTop: 12 }}>
-        <IconGift size={40} className="accent" />
-        <h2>
-          {tr('Тайный Санта')} <span className="gold">{tr('без хаоса')}</span> {tr('в чатах')}
-        </h2>
-        <p>{tr('Жеребьевка за секунду, вишлисты, анонимный чат и подсказки, что подарить именно этому человеку.')}</p>
-        <div className="stack">
-          <Link className="btn primary block" to="/quiz">{tr('Узнать свой подарочный тип')}</Link>
-          <Link className="btn ghost block" to="/login">{tr('Войти')}</Link>
-        </div>
-      </div>
-      <div className="card">
-        <h3>{tr('Как это работает')}</h3>
-        <ol className="muted" style={{ paddingLeft: 20, margin: 0, lineHeight: 1.7 }}>
-          <li>{tr('Организатор создает группу с бюджетом и датами')}</li>
-          <li>{tr('Участники вступают по ссылке и заполняют вишлист')}</li>
-          <li>{tr('Жеребьевка проходит на сервере, пару видит только Санта')}</li>
-          <li>{tr('Санта пишет подопечному анонимно и проверяет подарок по фото')}</li>
-        </ol>
-      </div>
-    </>
-  )
-}
+import Landing from '../components/Landing'
 
 function nextStep(g: GroupSummary): string {
   if (g.status === 'revealed') return tr('Посмотрите, кто кому дарил')

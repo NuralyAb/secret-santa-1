@@ -493,5 +493,19 @@ export const en: Record<string, string> = {
   "Есть риски": "Some risks",
   "Лучше заменить": "Better replace",
   "Чат с подопечным": "Chat with your giftee",
-  "Чат с моим Сантой": "Chat with my Santa"
+  "Чат с моим Сантой": "Chat with my Santa",
+  "Жеребьевка за секунду": "Draw in a second",
+  "Вишлисты": "Wishlists",
+  "Анонимный чат": "Anonymous chat",
+  "Оценка подарка по фото": "Gift score from a photo",
+  "QR-код на подарке": "QR code on the gift",
+  "Скрытая доставка": "Hidden delivery",
+  "До Нового года": "New Year in",
+  "дн.": "d",
+  "ч": "h",
+  "мин": "min",
+  "Анна": "Anna",
+  "Какой цвет тебе нравится?": "What colour do you like?",
+  "Соберите свою группу за минуту": "Set up your group in a minute",
+  "Пригласите коллег, семью или друзей по одной ссылке.": "Invite colleagues, family or friends with one link."
 }

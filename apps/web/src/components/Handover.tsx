@@ -15,7 +15,7 @@ export function Handover({ groupId }: { groupId: string }) {
     try {
       const { token } = await api<{ token: string }>(`/groups/${groupId}/handover-code`, { method: 'POST' })
       const url = `${window.location.origin}/claim/${token}`
-      setSvg(await QRCode.toString(url, { type: 'svg', margin: 1, color: { dark: '#0F3D2E', light: '#FFFFFF' } }))
+      setSvg(await QRCode.toString(url, { type: 'svg', margin: 1, color: { dark: '#4A0E22', light: '#FFFFFF' } }))
     } catch (e) {
       setError(e)
     }

@@ -18,7 +18,7 @@ const CRITERION: Record<string, string> = {
   presentation: 'Упаковка и подача',
 }
 const LEVEL_COLOR: Record<string, string> = {
-  bullseye: 'var(--green)',
+  bullseye: '#2e7d5b',
   good: '#5f8f78',
   risky: 'var(--gold)',
   replace: 'var(--bad)',
