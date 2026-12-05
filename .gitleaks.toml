@@ -3,6 +3,9 @@
 useDefault = true
 
 [allowlist]
-description = "Fake credentials in tests"
+description = "Fake credentials in tests and public identifiers"
 regexTarget = "line"
-regexes = ['''TELEGRAM_BOT_TOKEN="123456:TEST-TOKEN"''']
+regexes = [
+  '''TELEGRAM_BOT_TOKEN="123456:TEST-TOKEN"''',
+  '''sonar\.projectKey=''',  # public project id, not a secret
+]
