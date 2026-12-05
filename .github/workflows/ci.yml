@@ -160,5 +160,5 @@ jobs:
         with:
           name: web-coverage
           path: e2e/coverage
-      - uses: SonarSource/sonarqube-scan-action@v5
+      - uses: SonarSource/sonarqube-scan-action@v8
         if: env.SONAR_TOKEN != ''
