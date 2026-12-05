@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { IconCalendarEvent, IconConfetti, IconCopy, IconSettings, IconShare, IconWallet } from '@tabler/icons-react'
+import { IconCalendarEvent, IconConfetti, IconCopy, IconDeviceTv, IconSettings, IconShare, IconWallet } from '@tabler/icons-react'
 import { api } from '../../api/client'
 import type { GroupDetail, Progress } from '../../api/types'
 import { budget, dateTime, daysUntil } from '../../lib/format'
@@ -190,6 +190,11 @@ export default function Overview() {
             </>
           )}
         </div>
+      )}
+      {g.is_organizer && g.status !== 'revealed' && (
+        <Link className="btn outline block" to={`/live/${g.id}`} style={{ marginBottom: 12 }}>
+          <IconDeviceTv size={18} /> {tr('Режим мероприятия')}
+        </Link>
       )}
       <ErrorText error={error} />
 

@@ -24,6 +24,7 @@ const Reveal = lazy(() => import('../pages/group/Reveal'))
 const Profile = lazy(() => import('../pages/Profile'))
 const Claim = lazy(() => import('../pages/Claim'))
 const Anonymity = lazy(() => import('../pages/Anonymity'))
+const Live = lazy(() => import('../pages/Live'))
 
 function TelegramStartParam() {
   const navigate = useNavigate()
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/anonymity" element={<Anonymity />} />
           <Route path="/new" element={<RequireAuth><NewGroup /></RequireAuth>} />
           <Route path="/claim/:token" element={<RequireAuth><Claim /></RequireAuth>} />
+          <Route path="/live/:id" element={<RequireAuth><Live /></RequireAuth>} />
           <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
           <Route path="/g/:id" element={<RequireAuth><GroupLayout /></RequireAuth>}>
             <Route index element={<Overview />} />
