@@ -40,8 +40,8 @@ DEV_JWT_SECRET = "dev-secret-change-me"  # noqa: S105  public on purpose, refuse
 
 
 def is_production(s: Settings) -> bool:
-    """Deployed means served over https; local runs use http://localhost."""
-    return s.public_web_url.startswith("https://")
+    """Deployed means served over https or backed by a real database; local runs use http and SQLite."""
+    return s.public_web_url.startswith("https://") or not s.database_url.startswith("sqlite")
 
 
 def production_errors(s: Settings) -> list[str]:

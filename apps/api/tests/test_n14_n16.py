@@ -116,8 +116,13 @@ def test_rescue_property_distinct_backups_respect_rules(client, drawn_group):
             rows = db.query(Rescue).all()
             inp = care.draw_input(db, g, with_previous=False)
             used = [r.backup_id for r in rows]
-            assert rescued == len(rows) and unrescued == 0
-            assert len(set(used)) == len(used) == 2
+            assert rescued == len(rows) == 2 and unrescued == 0
+            # distinct backups whenever the rules allow it; a random draw can leave both pairs one shared option
+            options = [[b for b in care.backups(db, g)
+                        if b not in (a.receiver_id, a.giver_id) and inp.allowed(b, a.receiver_id)]
+                       for a in (db.get(Assignment, r.assignment_id) for r in rows)]
+            distinct_possible = any(x != y for x in options[0] for y in options[1])
+            assert len(set(used)) == (2 if distinct_possible else 1)
             for r in rows:
                 a = db.get(Assignment, r.assignment_id)
                 assert r.backup_id not in (a.receiver_id, a.giver_id)

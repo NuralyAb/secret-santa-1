@@ -47,13 +47,29 @@ export function hasExplicitLang(): boolean {
   return pick(localStorage.getItem(KEY)) !== null
 }
 
-export async function setLang(next: Lang, remember = true) {
-  if (remember) localStorage.setItem(KEY, next)
-  if (next === lang) return
+let latest = 0
+
+/**
+ * Switch language once its dictionary is loaded. Returns false if a newer switch
+ * started meanwhile (that one wins). Throws if the dictionary cannot be loaded;
+ * then nothing changes, neither on screen nor in storage.
+ */
+export async function setLang(next: Lang, remember = true): Promise<boolean> {
+  const ticket = ++latest
   await loadLang(next)
+  if (ticket !== latest) return false
+  if (remember) localStorage.setItem(KEY, next)
+  if (next === lang) return true
   lang = next
   document.documentElement.lang = next
   listeners.forEach((l) => l())
+  return true
+}
+
+/** Startup could not load the dictionary: show Russian (the source text) without saving the choice. */
+export function fallbackToSource() {
+  lang = 'ru'
+  document.documentElement.lang = 'ru'
 }
 
 export function useLang(): Lang {

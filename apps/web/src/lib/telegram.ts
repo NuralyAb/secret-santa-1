@@ -6,6 +6,7 @@ type TgWebApp = {
   expand: () => void
   openLink: (url: string) => void
   openTelegramLink: (url: string) => void
+  showAlert?: (message: string) => void
   HapticFeedback?: { notificationOccurred: (t: 'success' | 'error' | 'warning') => void }
 }
 
@@ -27,6 +28,12 @@ export function initTelegram() {
   tg.ready()
   tg.expand()
   document.documentElement.dataset.tg = '1'
+}
+
+/** Native alert inside Telegram, browser alert elsewhere. For rare failures only. */
+export function showAlert(message: string) {
+  if (tg?.showAlert) tg.showAlert(message)
+  else window.alert(message)
 }
 
 export function haptic(kind: 'success' | 'error' | 'warning') {

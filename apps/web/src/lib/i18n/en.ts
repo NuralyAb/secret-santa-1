@@ -543,5 +543,9 @@ export const en: Record<string, string> = {
   "Сейчас у вас нет получателя. Вы в списке запасных Сант: если кому-то понадобится помощь, мы напишем.": "You have no giftee right now. You are on the backup Santa list: if someone needs help, we will message you.",
   "Этот участник ждет подарок. Спасибо, что выручаете группу.": "This member is waiting for a gift. Thank you for helping the group.",
   "Я все-таки успею": "I will make it after all",
-  "запасной": "backup"
+  "запасной": "backup",
+  "Не удалось загрузить язык. Проверьте соединение и попробуйте еще раз.": "Could not load the language. Check your connection and try again.",
+  "Не удалось загрузить страницу": "Could not load the page",
+  "Проверьте соединение и обновите страницу.": "Check your connection and reload the page.",
+  "Обновить": "Reload",
 }

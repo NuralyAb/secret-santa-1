@@ -98,3 +98,7 @@ def test_production_refuses_dev_jwt_secret():
     assert production_errors(Settings(**prod, jwt_secret=DEV_JWT_SECRET))
     assert production_errors(Settings(**prod, jwt_secret="short"))
     assert production_errors(Settings(**prod, jwt_secret="x" * 32)) == []
+
+    # forgot PUBLIC_WEB_URL, but runs on Postgres: still production
+    pg = Settings(database_url="postgresql+psycopg://u:p@db/santa", jwt_secret=DEV_JWT_SECRET)
+    assert production_errors(pg)

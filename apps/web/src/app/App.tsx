@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { Snow } from '../components/brand/Snow'
 import { tg } from '../lib/telegram'
 import { RequireAuth } from './RequireAuth'
+import { LoadErrorBoundary } from './LoadErrorBoundary'
 import { Spinner } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import Home from '../pages/Home'
@@ -43,6 +44,7 @@ export default function App() {
       <Snow />
       <TelegramStartParam />
       <div className="app" key={lang}>
+        <LoadErrorBoundary>
         <Suspense fallback={<Spinner />}>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -64,6 +66,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>
+        </LoadErrorBoundary>
       </div>
     </>
   )
