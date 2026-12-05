@@ -330,9 +330,20 @@ details.card > summary::-webkit-details-marker { display: none; }
 
 .l-hero {
   position: relative; overflow: hidden; isolation: isolate;
-  min-height: min(100dvh, 760px); padding: 44px 20px 28px; border-radius: 0 0 32px 32px;
+  min-height: min(100dvh + 120px, 880px); padding: 44px 20px var(--fade); border-radius: 0;
   display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff5f0;
+  /* bottom band dissolves the wine into the page color, so there is no edge */
+  --fade: 150px;
+  /* eased fade (several stops) so wine does not turn grey halfway to the page color */
+  --fade-bg: linear-gradient(to bottom,
+    transparent calc(100% - var(--fade) - 60px),
+    color-mix(in srgb, var(--base) 8%, transparent) calc(100% - var(--fade) - 20px),
+    color-mix(in srgb, var(--base) 30%, transparent) calc(100% - var(--fade) + 30px),
+    color-mix(in srgb, var(--base) 62%, transparent) calc(100% - var(--fade) + 80px),
+    color-mix(in srgb, var(--base) 88%, transparent) calc(100% - 30px),
+    var(--base) 100%);
   background:
+    var(--fade-bg),
     radial-gradient(60% 40% at 50% 38%, rgb(240 198 116 / 0.16), transparent 70%),
     radial-gradient(120% 90% at 100% 0%, #a3284f 0%, #6e1532 45%, #2e0915 100%);
 }
@@ -383,7 +394,7 @@ details.card > summary::-webkit-details-marker { display: none; }
 .l-count small { margin-right: 6px; color: rgb(255 245 240 / 0.7); }
 
 /* features ticker */
-.ticker { overflow: hidden; margin: 18px 0 6px; padding: 12px 0; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.ticker { overflow: hidden; margin: -40px 0 6px; position: relative; padding: 12px 0; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
 .ticker .track { display: flex; width: max-content; gap: 26px; animation: marquee 28s linear infinite; }
 .ticker span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-weight: 700; color: var(--red); }
 .ticker svg { color: var(--gold-ink); }
@@ -488,16 +499,25 @@ details.card > summary::-webkit-details-marker { display: none; }
 }
 .l-hero > .gift, .l-hero > .l-title, .l-hero > .l-sub { max-width: 528px; }
 .l-top, .l-cta { max-width: 528px; }
-@media (min-width: 600px) { .l-hero { border-radius: 0 0 48px 48px; min-height: 0; padding-bottom: 48px; } .l-cta { margin-top: 8px; } }
+@media (min-width: 600px) { .l-hero { min-height: 0; --fade: 170px; } .l-cta { margin-top: 8px; } }
 
 /* Dark theme: the whole landing sits on deep wine and the hero melts into it. */
 :root.on-landing[data-theme='dark'] { --base: #1d0a12; --paper: #2a121c; --line: #43202e; --glass: rgb(29 10 18 / 0.9); }
 :root.on-landing[data-theme='dark'] body { background: #1d0a12; }
 :root[data-theme='dark'] .l-hero {
-  border-radius: 0;
   background:
-    linear-gradient(to bottom, transparent 62%, #1d0a12 100%),
+    var(--fade-bg),
     radial-gradient(60% 40% at 50% 38%, rgb(240 198 116 / 0.16), transparent 70%),
     radial-gradient(120% 90% at 100% 0%, #a3284f 0%, #6e1532 45%, #2e0915 100%);
 }
 :root[data-theme='dark'] .l-final { background: radial-gradient(120% 120% at 0% 100%, #8e2549, #3a0c1d 70%); border: 1px solid #5a2236; }
+/* Light theme: dark wine mixed with beige goes grey, so the fade passes through warm rose instead. */
+:root:not([data-theme='dark']) .l-hero {
+  --fade-bg: linear-gradient(to bottom,
+    transparent calc(100% - var(--fade) - 70px),
+    rgb(110 21 50 / 0.55) calc(100% - var(--fade) - 10px),
+    rgb(163 40 79 / 0.85) calc(100% - var(--fade) + 40px),
+    #d98fa6 calc(100% - var(--fade) + 90px),
+    #f0d6de calc(100% - 28px),
+    var(--base) 100%);
+}
