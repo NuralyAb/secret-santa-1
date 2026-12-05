@@ -1,0 +1,14 @@
+# Lint rules checked in CI. Formatting is not enforced yet.
+target-version = "py313"
+line-length = 120
+
+[lint]
+# pyflakes, real pycodestyle errors, bugbear, bandit security checks
+select = ["E4", "E7", "E9", "F", "B", "S"]
+ignore = [
+    "B008",  # FastAPI dependencies are declared as call defaults by design
+    "B904",  # HTTPException inside except: the original error is logged, not chained
+]
+
+[lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S107", "S311", "B905"]

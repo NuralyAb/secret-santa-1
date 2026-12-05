@@ -11,8 +11,4 @@ apscheduler>=3.10,<4
 python-multipart>=0.0.9
 anthropic>=0.40
 pillow>=10.0
-
-# dev
-pytest>=8.0
-hypothesis>=6.100
 cryptography>=43

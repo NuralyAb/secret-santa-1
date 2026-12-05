@@ -55,7 +55,7 @@ def _lang(locale: str) -> str:
 
 def catalog(locale: str) -> list[dict]:
     lang = _lang(locale)
-    return [{"key": k, "text": v[lang][0], "options": [{"key": o, "label": l} for o, l in v[lang][1].items()]}
+    return [{"key": k, "text": v[lang][0], "options": [{"key": o, "label": label} for o, label in v[lang][1].items()]}
             for k, v in Q.items()]
 
 

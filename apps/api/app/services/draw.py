@@ -177,7 +177,7 @@ def _hall_violator(inp: DrawInput, adj: Mapping[str, list[str]], matching: Mappi
 
 def check(inp: DrawInput, rng: random.Random | None = None) -> None:
     """Raise DrawImpossible with a human message if the draw cannot succeed."""
-    rng = rng or random.Random(0)
+    rng = rng or random.Random(0)  # noqa: S311  feasibility check only; real draws use SystemRandom
     adj = inp.adjacency()
     _quick_checks(inp, adj)
     matching = _max_matching(inp, adj, rng)

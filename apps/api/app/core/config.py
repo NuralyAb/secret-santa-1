@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = "sqlite:///./santamatch.db"
-    jwt_secret: str = "dev-secret-change-me"
+    jwt_secret: str = "dev-secret-change-me"  # noqa: S105  local default, production sets JWT_SECRET
     jwt_ttl_days: int = 30
 
     public_web_url: str = "http://localhost:5173"

@@ -1,0 +1,8 @@
+# Default gitleaks rules plus known fake values used in tests.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake credentials in tests"
+regexTarget = "line"
+regexes = ['''TELEGRAM_BOT_TOKEN="123456:TEST-TOKEN"''']

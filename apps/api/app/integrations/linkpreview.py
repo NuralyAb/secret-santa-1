@@ -119,7 +119,7 @@ def parse_html(html: str, base_url: str) -> dict:
     p = _Meta()
     try:
         p.feed(html)
-    except Exception:
+    except Exception:  # noqa: S110  malformed HTML: keep whatever was parsed before the error
         pass
     out: dict = {"title": None, "price": None, "currency": None, "image_url": None,
                  "site": urlparse(base_url).hostname}

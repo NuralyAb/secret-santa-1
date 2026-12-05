@@ -23,7 +23,7 @@ apps/web/     React + Vite (Telegram Mini App и веб)
 ```bash
 cd apps/api
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements-dev.txt   # requirements.txt + pytest, ruff
 cp .env.example .env          # для локального запуска можно оставить DATABASE_URL на sqlite
 .venv/bin/uvicorn app.main:app --reload
 ```
@@ -36,10 +36,23 @@ Postgres и API в Docker: `docker compose up --build` (нужен `apps/api/.en
 
 ```bash
 cd apps/api
+.venv/bin/ruff check .
 .venv/bin/pytest -q
 ```
 
 Что покрыто: алгоритм жеребьевки (property-based, сверка с полным перебором, равномерность, 500 участников), вход через Telegram и почту, группы и приглашения, вишлист и бюджет, чат, статусы и прогресс, удаление аккаунта, расчет профиля и CV-балла. Отдельный тест "атакующий" обходит все GET-маршруты из OpenAPI от имени каждого участника и проверяет, что никто не узнает своего Санту.
+
+## CI/CD
+
+GitHub Actions, все бесплатно для приватного репозитория.
+
+- `.github/workflows/ci.yml` на каждый push в `main` и каждый PR: ruff и pytest с покрытием (API), oxlint, tsc и сборка (web), pip-audit и npm audit, gitleaks по всей истории, SonarQube Cloud.
+- `.github/workflows/release.yml` после зеленого CI на `main`: собирает образы api и web, проверяет их Grype (падает на исправимых high и critical) и публикует в GHCR: `ghcr.io/nuridin28/secret-santa-api` и `-web`, теги `latest` и SHA коммита.
+- `.github/dependabot.yml`: еженедельные PR с обновлениями pip, npm, Docker и actions.
+
+Настройка один раз:
+1. SonarQube Cloud: войти на sonarcloud.io через GitHub, импортировать репозиторий, выключить Automatic Analysis, проверить ключи в `sonar-project.properties`, добавить секрет `SONAR_TOKEN` в Settings, Secrets and variables, Actions. Без секрета шаг пропускается.
+2. Переменная репозитория `VITE_API_URL`: адрес API, который зашивается в сборку web.
 
 ## Контракт API
 

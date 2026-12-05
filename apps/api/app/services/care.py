@@ -215,7 +215,7 @@ def leave_preview(db: Session, g: Group, user: User) -> bool:
     if not (santa_free and receiver_needs):
         return False
     # whether a full reshuffle exists does not depend on the random order
-    return _plan(db, g, user, rows, inc, out, random.Random(0)).kind == "glue"
+    return _plan(db, g, user, rows, inc, out, random.Random(0)).kind == "glue"  # noqa: S311  fixed seed on purpose, not security
 
 
 def leave_after_draw(db: Session, g: Group, user: User, rng: random.Random | None = None) -> str:

@@ -35,7 +35,8 @@ class MockProvider:
     name = "mock"
 
     def create(self, address: dict, size: str) -> str:
-        assert address.get("address"), "address required"
+        if not address.get("address"):
+            raise ValueError("address required")
         return "SM" + secrets.token_hex(5).upper()
 
 
