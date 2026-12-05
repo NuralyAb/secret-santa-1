@@ -6,8 +6,10 @@ import './index.css'
 import App from './App.tsx'
 import { AuthProvider } from './lib/auth.tsx'
 import { initTelegram } from './lib/telegram.ts'
+import { initTheme } from './lib/theme.ts'
 
 initTelegram()
+initTheme()
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 5_000 } },

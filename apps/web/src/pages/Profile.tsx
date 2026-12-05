@@ -8,6 +8,7 @@ import { ErrorText, Field, TopBar } from '../components/ui'
 import { ProfileCard } from '../components/ProfileCard'
 import { LANGS, tr, useLang } from '../lib/i18n'
 import { useChangeLang } from '../components/LangSwitch'
+import { ThemeChips } from '../components/ThemeSwitch'
 
 export default function Profile() {
   const { me, refresh, signOut } = useAuth()
@@ -96,6 +97,11 @@ export default function Profile() {
             {l.label}
           </button>
         ))}
+      </div>
+
+      <div className="section-title">{tr('Тема')}</div>
+      <div style={{ marginBottom: 12 }}>
+        <ThemeChips />
       </div>
 
       {gp.data ? (

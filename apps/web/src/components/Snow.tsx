@@ -35,9 +35,13 @@ export function Snow() {
     }))
 
     let raf = 0
+    let frame = 0
+    let color = ''
     const tick = () => {
       ctx.clearRect(0, 0, w, h)
-      ctx.fillStyle = 'rgba(163, 40, 79, 0.16)'
+      // re-read once a second so a theme switch recolors the flakes
+      if (frame++ % 60 === 0) color = getComputedStyle(document.documentElement).getPropertyValue('--flake').trim() || 'rgba(163, 40, 79, 0.16)'
+      ctx.fillStyle = color
       for (const f of flakes) {
         f.y += f.s
         f.d += 0.01

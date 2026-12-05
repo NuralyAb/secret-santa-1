@@ -507,5 +507,11 @@ export const en: Record<string, string> = {
   "Анна": "Anna",
   "Какой цвет тебе нравится?": "What colour do you like?",
   "Соберите свою группу за минуту": "Set up your group in a minute",
-  "Пригласите коллег, семью или друзей по одной ссылке.": "Invite colleagues, family or friends with one link."
+  "Пригласите коллег, семью или друзей по одной ссылке.": "Invite colleagues, family or friends with one link.",
+  "Тема": "Theme",
+  "Как в системе": "System",
+  "Светлая": "Light",
+  "Темная": "Dark",
+  "Темная тема": "Dark theme",
+  "Светлая тема": "Light theme"
 }

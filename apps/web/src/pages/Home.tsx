@@ -9,6 +9,7 @@ import { STATUS_TEXT } from '../lib/texts'
 import { ErrorText, Spinner, TopBar } from '../components/ui'
 import { tr } from '../lib/i18n'
 import Landing from '../components/Landing'
+import { ThemeToggle } from '../components/ThemeSwitch'
 
 function nextStep(g: GroupSummary): string {
   if (g.status === 'revealed') return tr('Посмотрите, кто кому дарил')
@@ -31,9 +32,12 @@ function Groups() {
       <TopBar
         title="SantaMatch"
         right={
-          <Link className="icon-btn" to="/profile" aria-label={tr('Профиль')}>
-            <IconUserCircle />
-          </Link>
+          <>
+            <ThemeToggle />
+            <Link className="icon-btn" to="/profile" aria-label={tr('Профиль')}>
+              <IconUserCircle />
+            </Link>
+          </>
         }
       />
       <div className="hero">

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { tr } from '../lib/i18n'
 import { LangSwitch } from './LangSwitch'
+import { ThemeToggle } from './ThemeSwitch'
 
 /** Spec 009 (landing): one festive first screen instead of two plain cards.
  *  Every animation is decorative, aria-hidden, and stops under prefers-reduced-motion. */
@@ -161,6 +162,11 @@ function Star() {
 export default function Landing() {
   const t = useCountdown()
   const ref = useReveal()
+  useEffect(() => {
+    // lets CSS paint the whole page behind the landing (dark theme: deep wine, no card edges)
+    document.documentElement.classList.add('on-landing')
+    return () => document.documentElement.classList.remove('on-landing')
+  }, [])
   const features = [
     tr('Жеребьевка за секунду'),
     tr('Вишлисты'),
@@ -178,7 +184,10 @@ export default function Landing() {
         <HeroSnow />
         <div className="l-top">
           <span className="l-brand">SantaMatch</span>
-          <LangSwitch dark />
+          <div className="row" style={{ gap: 6 }}>
+            <ThemeToggle className="icon-btn on-dark" />
+            <LangSwitch dark />
+          </div>
         </div>
         <Gift />
         <h2 className="l-title">
