@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { IconChevronLeft } from '@tabler/icons-react'
-import { API_URL } from '../lib/api'
+import { API_URL } from '../api/client'
 import { tr } from '../lib/i18n'
 
 export function TopBar({ title, back, right }: { title: ReactNode; back?: string | true; right?: ReactNode }) {

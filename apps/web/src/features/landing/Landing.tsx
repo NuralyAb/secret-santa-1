@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { tr } from '../lib/i18n'
-import { LangSwitch } from './LangSwitch'
-import { ThemeToggle } from './ThemeSwitch'
-import { Logo } from './Logo'
+import { tr } from '../../lib/i18n'
+import { LangSwitch } from '../../components/brand/LangSwitch'
+import { ThemeToggle } from '../../components/brand/ThemeSwitch'
+import { Logo } from '../../components/brand/Logo'
 
 /** Spec 009 (landing): one festive first screen instead of two plain cards.
  *  Every animation is decorative, aria-hidden, and stops under prefers-reduced-motion. */

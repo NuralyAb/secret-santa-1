@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import QRCode from 'qrcode'
 import { IconPrinter, IconQrcode } from '@tabler/icons-react'
-import { api } from '../lib/api'
-import { ErrorText } from './ui'
-import { tr } from '../lib/i18n'
+import { api } from '../../api/client'
+import { ErrorText } from '../../components/ui'
+import { tr } from '../../lib/i18n'
 
 /** Spec 027 (N13): a QR code to stick on the gift. Scanning it marks the gift received. */
 export function Handover({ groupId }: { groupId: string }) {

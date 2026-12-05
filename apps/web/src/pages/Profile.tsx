@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { api, tokenStore } from '../lib/api'
-import type { GiftProfile } from '../lib/api'
+import { api, tokenStore } from '../api/client'
+import type { GiftProfile } from '../api/types'
 import { useAuth } from '../lib/auth'
 import { ErrorText, Field, TopBar } from '../components/ui'
-import { ProfileCard } from '../components/ProfileCard'
+import { ProfileCard } from '../features/profile/ProfileCard'
 import { LANGS, tr, useLang } from '../lib/i18n'
-import { useChangeLang } from '../components/LangSwitch'
-import { ThemeChips } from '../components/ThemeSwitch'
+import { useChangeLang } from '../components/brand/LangSwitch'
+import { ThemeChips } from '../components/brand/ThemeSwitch'
 
 export default function Profile() {
   const { me, refresh, signOut } = useAuth()

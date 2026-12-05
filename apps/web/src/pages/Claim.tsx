@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { IconGift } from '@tabler/icons-react'
-import { api } from '../lib/api'
+import { api } from '../api/client'
 import { haptic } from '../lib/telegram'
 import { ErrorText, Spinner, TopBar } from '../components/ui'
 import { tr } from '../lib/i18n'

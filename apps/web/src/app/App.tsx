@@ -1,38 +1,24 @@
 import { useEffect, useRef } from 'react'
-import type { ReactNode } from 'react'
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { Snow } from './components/Snow'
-import { Spinner } from './components/ui'
-import { useAuth } from './lib/auth'
-import { RETURN_KEY } from './lib/quizStore'
-import { tg } from './lib/telegram'
-import { useLang } from './lib/i18n'
-import Home from './pages/Home'
-import Quiz from './pages/Quiz'
-import Login from './pages/Login'
-import Join from './pages/Join'
-import NewGroup from './pages/NewGroup'
-import GroupLayout from './pages/group/GroupLayout'
-import Overview from './pages/group/Overview'
-import Settings from './pages/group/Settings'
-import Wishlist from './pages/group/Wishlist'
-import RecipientPage from './pages/group/Recipient'
-import Chat from './pages/group/Chat'
-import Score from './pages/group/Score'
-import Reveal from './pages/group/Reveal'
-import Profile from './pages/Profile'
-import Claim from './pages/Claim'
-
-function RequireAuth({ children }: { children: ReactNode }) {
-  const { me, loading } = useAuth()
-  const location = useLocation()
-  if (loading) return <Spinner />
-  if (!me) {
-    localStorage.setItem(RETURN_KEY, location.pathname + location.search)
-    return <Navigate to="/login" replace />
-  }
-  return <>{children}</>
-}
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { Snow } from '../components/brand/Snow'
+import { tg } from '../lib/telegram'
+import { RequireAuth } from './RequireAuth'
+import { useLang } from '../lib/i18n'
+import Home from '../pages/Home'
+import Quiz from '../pages/Quiz'
+import Login from '../pages/Login'
+import Join from '../pages/Join'
+import NewGroup from '../pages/NewGroup'
+import GroupLayout from '../pages/group/GroupLayout'
+import Overview from '../pages/group/Overview'
+import Settings from '../pages/group/Settings'
+import Wishlist from '../pages/group/Wishlist'
+import RecipientPage from '../pages/group/Recipient'
+import Chat from '../pages/group/Chat'
+import Score from '../pages/group/Score'
+import Reveal from '../pages/group/Reveal'
+import Profile from '../pages/Profile'
+import Claim from '../pages/Claim'
 
 function TelegramStartParam() {
   const navigate = useNavigate()

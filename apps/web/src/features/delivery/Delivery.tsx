@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { IconTruckDelivery } from '@tabler/icons-react'
-import { api } from '../lib/api'
-import type { Address, DeliveryState } from '../lib/api'
-import { ErrorText, Field } from './ui'
-import { tr } from '../lib/i18n'
+import { api } from '../../api/client'
+import type { Address, DeliveryState } from '../../api/types'
+import { ErrorText, Field } from '../../components/ui'
+import { tr } from '../../lib/i18n'
 
 const STATUS: Record<string, string> = { created: 'Заказ создан', courier: 'У курьера', delivered: 'Доставлено' }
 

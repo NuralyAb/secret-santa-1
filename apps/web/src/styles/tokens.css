@@ -1,0 +1,81 @@
+/*
+  Palette "Glintwein" (spec 009): one wine tone carries the UI.
+  --base / --paper   warm white background and surfaces
+  --red              main action (wine)
+  --green            dark wine: hero, selected states, secondary buttons
+  --gold             decoration on dark wine only (7:1 there), never text on light
+  --bad              errors: brick red, always with text, never the brand tone
+  Token names are kept from the old palette so components do not change.
+*/
+:root {
+  --base: #f7f4f1;
+  --base-2: #efe8e4;
+  --paper: #ffffff;
+  --green: #6e1532;
+  --green-2: #4a0e22;
+  --green-3: #a3284f;
+  --green-soft: #f5e4ea;
+  --red: #8c1d40;
+  --red-2: #6e1532;
+  --red-soft: #f5e4ea;
+  --gold: #f0c674;
+  --gold-ink: #7a5600;
+  --gold-soft: #fbf1dc;
+  --ink: #1e1a1d;
+  --ink-2: #5e5660;
+  --line: #e7e0dc;
+  --bad: #b3261e;
+  --bad-soft: #fbe9e7;
+  --on-red: #ffffff;
+  --on-green: #fff5f0;
+  --fg-green: var(--green);
+  --note-ink: #5c4300;
+  --bad-line: #f1c6c1;
+  --glass: rgb(247 244 241 / 0.92);
+  --glass-2: rgb(255 255 255 / 0.96);
+  --flake: rgba(163, 40, 79, 0.16);
+  --radius: 18px;
+  --shadow: none;
+
+  --pine: var(--green);
+  --pine-2: var(--green-2);
+  --pine-3: var(--green-3);
+  --snow: #f7f5f0;
+  --ok: #2e7d5b;
+
+  color-scheme: light;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--base);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Dark theme: warm near-black, wine gets lighter so text on it turns dark (spec 009). */
+:root[data-theme='dark'] {
+  --base: #161114;
+  --base-2: #2a2126;
+  --paper: #211a1e;
+  --green: #7a1d3b;
+  --green-2: #5a1129;
+  --green-3: #a3284f;
+  --green-soft: #3a1f2a;
+  --red: #e27a98;
+  --red-2: #ec93ad;
+  --red-soft: #3a1f2a;
+  --gold-ink: #f0c674;
+  --gold-soft: #3a2e14;
+  --ink: #f3ecee;
+  --ink-2: #b3a6ac;
+  --line: #362b31;
+  --bad: #f2b8b5;
+  --bad-soft: #3b1715;
+  --on-red: #24070f;
+  --fg-green: #e27a98;
+  --note-ink: #f0c674;
+  --bad-line: #5a2420;
+  --glass: rgb(22 17 20 / 0.9);
+  --glass-2: rgb(33 26 30 / 0.96);
+  --flake: rgba(255, 255, 255, 0.14);
+  --ok: #6fcf9f;
+  color-scheme: dark;
+}

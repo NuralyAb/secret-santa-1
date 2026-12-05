@@ -1,6 +1,6 @@
-import type { ProfileCard as Card } from '../lib/api'
-import { ARCHETYPE_TEXT, AXIS_TEXT, INTEREST_LABEL, TABOO_LABEL } from '../lib/texts'
-import { tr } from '../lib/i18n'
+import type { ProfileCard as Card } from '../../api/types'
+import { ARCHETYPE_TEXT, AXIS_TEXT, INTEREST_LABEL, TABOO_LABEL } from './texts'
+import { tr } from '../../lib/i18n'
 
 export function AxisBars({ axes }: { axes: Record<string, number> }) {
   return (

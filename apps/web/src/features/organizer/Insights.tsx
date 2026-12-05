@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { IconBell, IconBulb, IconLifebuoy } from '@tabler/icons-react'
-import { api } from '../lib/api'
-import type { Insights as I } from '../lib/api'
-import { haptic } from '../lib/telegram'
-import { tr } from '../lib/i18n'
+import { api } from '../../api/client'
+import type { Insights as I } from '../../api/types'
+import { haptic } from '../../lib/telegram'
+import { tr } from '../../lib/i18n'
 
 function hintText(h: { kind: string; count: number; text: string }): string {
   switch (h.kind) {

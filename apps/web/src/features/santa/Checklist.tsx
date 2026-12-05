@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { IconCircleCheckFilled, IconCircleDashed, IconPoint } from '@tabler/icons-react'
-import { api } from '../lib/api'
-import type { Checklist as CL } from '../lib/api'
-import { tr } from '../lib/i18n'
+import { api } from '../../api/client'
+import type { Checklist as CL } from '../../api/types'
+import { tr } from '../../lib/i18n'
 
 const STEP_TEXT: Record<string, string> = {
   wishlist: 'Посмотреть вишлист и подсказку',

@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { api } from '../lib/api'
-import { useAuth } from '../lib/auth'
-import { LANGS, setLang, tr, useLang } from '../lib/i18n'
-import type { Lang } from '../lib/i18n'
+import { api } from '../../api/client'
+import { useAuth } from '../../lib/auth'
+import { LANGS, setLang, tr, useLang } from '../../lib/i18n'
+import type { Lang } from '../../lib/i18n'
 
 const SHORT: Record<Lang, string> = { kk: 'KK', ru: 'RU', en: 'EN' }
 

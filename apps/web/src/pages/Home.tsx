@@ -1,16 +1,16 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { IconChevronRight, IconGift, IconPlus, IconSparkles, IconUserCircle, IconUsers } from '@tabler/icons-react'
-import { api } from '../lib/api'
-import type { GroupSummary } from '../lib/api'
+import { api } from '../api/client'
+import type { GroupSummary } from '../api/types'
 import { useAuth } from '../lib/auth'
 import { budget, date, daysUntil } from '../lib/format'
-import { STATUS_TEXT } from '../lib/texts'
+import { STATUS_TEXT } from '../features/profile/texts'
 import { ErrorText, Spinner, TopBar } from '../components/ui'
 import { tr } from '../lib/i18n'
-import Landing from '../components/Landing'
-import { ThemeToggle } from '../components/ThemeSwitch'
-import { Logo } from '../components/Logo'
+import Landing from '../features/landing/Landing'
+import { ThemeToggle } from '../components/brand/ThemeSwitch'
+import { Logo } from '../components/brand/Logo'
 
 function nextStep(g: GroupSummary): string {
   if (g.status === 'revealed') return tr('Посмотрите, кто кому дарил')

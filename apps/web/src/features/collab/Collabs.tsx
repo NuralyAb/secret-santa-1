@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { IconUsersGroup } from '@tabler/icons-react'
-import { api } from '../lib/api'
-import type { Collab } from '../lib/api'
-import { money } from '../lib/format'
-import { Bar, ErrorText } from './ui'
-import { tr } from '../lib/i18n'
+import { api } from '../../api/client'
+import type { Collab } from '../../api/types'
+import { money } from '../../lib/format'
+import { Bar, ErrorText } from '../../components/ui'
+import { tr } from '../../lib/i18n'
 
 function CollabCard({ c, groupId, budgetMax }: { c: Collab; groupId: string; budgetMax: number }) {
   const qc = useQueryClient()

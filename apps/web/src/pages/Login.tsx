@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api } from '../lib/api'
-import type { TokenOut } from '../lib/api'
+import { api } from '../api/client'
+import type { TokenOut } from '../api/types'
 import { useAuth } from '../lib/auth'
-import { RETURN_KEY } from '../lib/quizStore'
+import { RETURN_KEY } from '../features/profile/quizStore'
 import { ErrorText, Field, Spinner, TopBar } from '../components/ui'
 import { tr } from '../lib/i18n'
-import { LangSwitch } from '../components/LangSwitch'
+import { LangSwitch } from '../components/brand/LangSwitch'
 
 type Mode = 'login' | 'register' | 'code'
 

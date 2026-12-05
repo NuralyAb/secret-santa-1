@@ -1,7 +1,7 @@
 import { IconMoon, IconSun } from '@tabler/icons-react'
-import { tr } from '../lib/i18n'
-import { setThemePref, useTheme, useThemePref } from '../lib/theme'
-import type { ThemePref } from '../lib/theme'
+import { tr } from '../../lib/i18n'
+import { setThemePref, useTheme, useThemePref } from '../../lib/theme'
+import type { ThemePref } from '../../lib/theme'
 
 /** One-tap light/dark toggle for the guest landing (spec 009). */
 export function ThemeToggle({ className = 'icon-btn' }: { className?: string }) {

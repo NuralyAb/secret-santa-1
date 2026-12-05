@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { api } from '../lib/api'
-import type { ProfileCard as Card, Question } from '../lib/api'
+import { api } from '../api/client'
+import type { ProfileCard as Card, Question } from '../api/types'
 import { useAuth } from '../lib/auth'
-import { QUIZ_KEY } from '../lib/quizStore'
-import { QUESTION_TEXT } from '../lib/texts'
+import { QUIZ_KEY } from '../features/profile/quizStore'
+import { QUESTION_TEXT } from '../features/profile/texts'
 import { Bar, ErrorText, Spinner, TopBar } from '../components/ui'
-import { ProfileCard } from '../components/ProfileCard'
+import { ProfileCard } from '../features/profile/ProfileCard'
 import { tr } from '../lib/i18n'
-import { LangSwitch } from '../components/LangSwitch'
+import { LangSwitch } from '../components/brand/LangSwitch'
 
 type Answers = Record<string, string | string[]>
 

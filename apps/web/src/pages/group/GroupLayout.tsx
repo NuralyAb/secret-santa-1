@@ -1,8 +1,8 @@
 import { NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { IconCamera, IconGift, IconHome, IconListCheck, IconMessageCircle } from '@tabler/icons-react'
-import { api } from '../../lib/api'
-import type { GroupDetail } from '../../lib/api'
+import { api } from '../../api/client'
+import type { GroupDetail } from '../../api/types'
 import { ErrorText, Spinner, TopBar } from '../../components/ui'
 import { tr } from '../../lib/i18n'
 

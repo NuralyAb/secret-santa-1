@@ -1,7 +1,7 @@
 /** Spec 023 (N9): kk / ru / en. Russian text is the key; missing translations fall back to it. */
 import { useSyncExternalStore } from 'react'
-import { en } from './i18n/en'
-import { kk } from './i18n/kk'
+import { en } from './en'
+import { kk } from './kk'
 
 export type Lang = 'ru' | 'kk' | 'en'
 export const LANGS: { key: Lang; label: string }[] = [

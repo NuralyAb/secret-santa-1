@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { IconCalendarEvent, IconGift, IconUsers, IconWallet } from '@tabler/icons-react'
-import { api } from '../lib/api'
-import type { GroupSummary, InvitePreview } from '../lib/api'
+import { api } from '../api/client'
+import type { GroupSummary, InvitePreview } from '../api/types'
 import { useAuth } from '../lib/auth'
 import { budget, dateTime } from '../lib/format'
-import { RETURN_KEY } from '../lib/quizStore'
+import { RETURN_KEY } from '../features/profile/quizStore'
 import { ErrorText, Spinner, TopBar } from '../components/ui'
 import { tr } from '../lib/i18n'
-import { LangSwitch } from '../components/LangSwitch'
+import { LangSwitch } from '../components/brand/LangSwitch'
 
 export default function Join() {
   const { code = '' } = useParams()

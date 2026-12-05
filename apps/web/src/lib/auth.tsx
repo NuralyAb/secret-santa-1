@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { api, tokenStore } from './api'
-import type { Me, TokenOut } from './api'
+import { api, tokenStore } from '../api/client'
+import type { Me, TokenOut } from '../api/types'
 import { tg } from './telegram'
-import { QUIZ_KEY } from './quizStore'
+import { QUIZ_KEY } from '../features/profile/quizStore'
 import { currentLang } from './i18n'
 
 type AuthState = {
