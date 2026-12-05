@@ -586,7 +586,10 @@ npm test                          # npm run test:ui для отладки
 - вступление по ссылке и жеребьевка: каждый видит ровно одного другого участника;
 - запасной Санта (N14): "Не успеваю", передача запасным, старый Санта теряет пару;
 - пропуск года (N16);
-- язык и тема на лендинге без входа.
+- язык и тема на лендинге без входа;
+- сбои: пропавший после деплоя кусок экрана (одна автоперезагрузка, потом страница "Обновить") и не загрузившийся словарь языка.
+
+Покрытие веба: `E2E_COVERAGE=1 npm test` снимает покрытие кода прямо из Chromium, переводит его через source maps Vite на файлы `apps/web/src` и пишет `e2e/coverage/lcov.info`. В CI этот отчет уходит в SonarQube вместе с покрытием API.
 
 ## CI/CD
 
@@ -601,6 +604,7 @@ flowchart LR
     API --> E2E["E2E: Playwright"]
     WEB --> E2E
     API --> SQ["SonarQube Cloud"]
+    E2E --> SQ
     E2E --> OK{"CI зеленый<br/>на main?"}
     DEP --> OK
     SEC --> OK
@@ -618,10 +622,10 @@ flowchart LR
 | --- | --- |
 | API lint and tests | ruff, pytest с покрытием (отчет уходит в SonarQube) |
 | Web lint and build | oxlint, проверка типов и сборка |
-| End-to-end | после двух задач выше: Playwright на реальном API и вебе; при падении сохраняет отчет и трейсы |
+| End-to-end | после двух задач выше: Playwright на реальном API и вебе, покрытие веба для SonarQube; при падении сохраняет отчет и трейсы |
 | Vulnerable dependencies | pip-audit и npm audit (high и critical в рабочих зависимостях) |
 | Leaked secrets | gitleaks по всей истории |
-| SonarQube Cloud | анализ качества и покрытия; пропускается, пока не задан `SONAR_TOKEN` |
+| SonarQube Cloud | после API и E2E: анализ качества, покрытие API (pytest) и веба (Playwright); пропускается, пока не задан `SONAR_TOKEN` |
 
 ### Релиз (`.github/workflows/release.yml`)
 

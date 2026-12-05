@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Browser, Page } from '@playwright/test'
+import { track } from './fixtures'
 
 export const API = 'http://localhost:8010'
 
@@ -62,6 +63,7 @@ export async function pageAs(browser: Browser, u: User): Promise<Page> {
     localStorage.setItem('sm_lang', 'ru')
   }, u.token)
   const page = await ctx.newPage()
+  await track(page)
   page.on('dialog', (d) => d.accept()) // confirm() before draw, give-up, sit-out
   return page
 }

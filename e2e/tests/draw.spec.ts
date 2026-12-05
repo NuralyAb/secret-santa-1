@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { createGroup, join, pageAs, signUp } from './helpers'
 
 // Specs 002-004: join by link, draw, every Santa sees exactly one other member, nobody sees themselves.

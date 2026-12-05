@@ -13,6 +13,8 @@ const python = process.env.PYTHON ?? path.join(root, 'apps/api/.venv/bin/python'
 
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './global-setup.ts',
+  globalTeardown: './global-teardown.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

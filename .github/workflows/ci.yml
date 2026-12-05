@@ -87,11 +87,17 @@ jobs:
       - name: Install Chromium
         working-directory: e2e
         run: npx playwright install --with-deps chromium
-      - name: Playwright
+      - name: Playwright (with web coverage for SonarQube)
         working-directory: e2e
         env:
           PYTHON: python  # requirements are installed globally here, not in apps/api/.venv
+          E2E_COVERAGE: "1"
         run: npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-coverage
+          path: e2e/coverage/lcov.info
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -132,7 +138,7 @@ jobs:
 
   sonar:
     name: SonarQube Cloud
-    needs: api
+    needs: [api, e2e]
     runs-on: ubuntu-latest
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -149,5 +155,10 @@ jobs:
         with:
           name: api-coverage
           path: apps/api
+      - uses: actions/download-artifact@v4
+        if: env.SONAR_TOKEN != ''
+        with:
+          name: web-coverage
+          path: e2e/coverage
       - uses: SonarSource/sonarqube-scan-action@v5
         if: env.SONAR_TOKEN != ''

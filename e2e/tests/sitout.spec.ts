@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { createGroup, draw, join, pageAs, recipientOf, signUp } from './helpers'
 
 // Spec 030 (N16): join but skip this year, come back, skip again, stay out of the draw.

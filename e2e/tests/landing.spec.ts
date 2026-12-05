@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 // Specs 009 and 023: the guest landing, language and theme before sign-in.
 test('landing: switch language and theme without signing in', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { createGroup, draw, join, pageAs, recipientOf, signUp } from './helpers'
 
 // Spec 028 (N14): a Santa gives up, the organizer hands the pair to a backup without learning the pair.
