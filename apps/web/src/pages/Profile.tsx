@@ -9,6 +9,10 @@ import { ProfileCard } from '../features/profile/ProfileCard'
 import { LANGS, tr, useLang } from '../lib/i18n'
 import { useChangeLang } from '../components/brand/LangSwitch'
 import { ThemeChips } from '../components/brand/ThemeSwitch'
+import { Achievements } from '../features/achievements/Badges'
+import { Stars } from '../features/rating/Rating'
+import type { MyRatings } from '../api/types'
+import { AnonymityLink } from '../components/AnonymityLink'
 
 export default function Profile() {
   const { me, refresh, signOut } = useAuth()
@@ -18,6 +22,7 @@ export default function Profile() {
   const [name, setName] = useState(me?.name ?? '')
   const [error, setError] = useState<unknown>(null)
   const [saved, setSaved] = useState(false)
+  const ratings = useQuery({ queryKey: ['my-ratings'], queryFn: () => api<MyRatings>('/me/ratings') })
   const gp = useQuery({
     queryKey: ['gift-profile'],
     queryFn: () => api<GiftProfile>('/me/gift-profile'),
@@ -116,6 +121,27 @@ export default function Profile() {
       ) : (
         <Link className="btn primary block" to="/quiz">{tr('Пройти анкету')}</Link>
       )}
+
+      <Achievements />
+      {ratings.data && (ratings.data.as_santa.count > 0 || ratings.data.as_receiver.count > 0) && (
+        <div className="card stack small">
+          <div className="muted">{tr('Ваши оценки видите только вы.')}</div>
+          {([['as_santa', 'Как Санта'], ['as_receiver', 'Как получатель']] as const).map(([k, label]) => {
+            const r = ratings.data[k]
+            return (
+              <div className="row between" key={k}>
+                <span>{tr(label)}</span>
+                {r.average != null ? (
+                  <span className="row" style={{ gap: 6 }}><Stars value={Math.round(r.average)} label={tr(label)} /> {r.average}</span>
+                ) : (
+                  <span className="muted">{tr('Оценок: {n}', { n: r.count })}</span>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+      <AnonymityLink />
 
       {me?.has_email && (
         <>

@@ -11,6 +11,7 @@ import { tr } from '../lib/i18n'
 import Landing from '../features/landing/Landing'
 import { ThemeToggle } from '../components/brand/ThemeSwitch'
 import { Logo } from '../components/brand/Logo'
+import { NewBadges } from '../features/achievements/Badges'
 
 function nextStep(g: GroupSummary): string {
   if (g.status === 'revealed') return tr('Посмотрите, кто кому дарил')
@@ -58,6 +59,7 @@ function Groups() {
         </div>
       </div>
 
+      <NewBadges />
       {!me?.has_gift_profile && (
         <Link to="/quiz" className="group-row">
           <span className="tile"><IconSparkles /></span>

@@ -8,6 +8,7 @@ import { time } from '../../lib/format'
 import { ErrorText, TopBar } from '../../components/ui'
 import { useGroup } from './GroupLayout'
 import { currentLang, tr } from '../../lib/i18n'
+import { AnonymityLink } from '../../components/AnonymityLink'
 
 /** Spec 006: two chats per person. "recipient": I am the Santa. "santa": I talk to my Santa.
  *  N3: quick questions with one-tap answers. N12: spoiler check before a Santa sends. */
@@ -133,7 +134,9 @@ export default function Chat() {
   return (
     <div style={{ marginBottom: -72 }}>
       <TopBar title={title} back={iAmSanta ? `/g/${g.id}/recipient` : `/g/${g.id}`} />
-      <div className="note small">{hint}</div>
+      <div className="note small">
+        {hint} <AnonymityLink />
+      </div>
       <div className="chat" style={{ paddingBottom: iAmSanta ? 130 : 80 }}>
         {messages.length === 0 && <p className="muted center small">{tr('Сообщений пока нет')}</p>}
         {messages.map((m) => (

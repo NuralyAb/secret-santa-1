@@ -8,6 +8,7 @@ import { budget, dateTime, money } from '../../lib/format'
 import { haptic } from '../../lib/telegram'
 import { tr } from '../../lib/i18n'
 import { Avatar, ErrorText } from '../../components/ui'
+import { HelpRatingCard } from '../rating/Rating'
 import { ProfileCard } from '../profile/ProfileCard'
 
 /** Specs 028 (N14 backup Santa), 029 (N15 leave after the draw), 030 (N16 sit out). */
@@ -165,6 +166,7 @@ export function MyRescues({ groupId }: { groupId: string }) {
               {r.wrapped ? tr('Упакован. Отменить') : tr('Упаковал')}
             </button>
           </div>
+          <HelpRatingCard groupId={groupId} rescueId={r.rescue_id} />
         </div>
       ))}
       <ErrorText error={error} />

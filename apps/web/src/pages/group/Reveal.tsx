@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { IconFlame, IconHeart, IconMoodHappy, IconSparkles, IconTrophy } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, API_URL, tokenStore } from '../../api/client'
-import type { Feed, RevealPair } from '../../api/types'
+import type { BadgeKey, Feed, RevealPair } from '../../api/types'
 import { Avatar, ErrorText, Spinner, TopBar } from '../../components/ui'
 import { useGroup } from './GroupLayout'
 import { tr } from '../../lib/i18n'
+import { BadgeIcons, useGroupBadges } from '../../features/achievements/Badges'
+import { Stars } from '../../features/rating/Rating'
 
 type Vote = { yes: number; no: number; total: number; revealed: boolean }
 
@@ -17,7 +19,7 @@ const REACTIONS = [
 ]
 
 /** Spec 019 (N5): the group feed after reveal. */
-function FeedList({ groupId }: { groupId: string }) {
+function FeedList({ groupId, badges }: { groupId: string; badges: Map<string, BadgeKey[]> }) {
   const qc = useQueryClient()
   const me = useQuery({ queryKey: ['me-id'], queryFn: () => api<{ id: string }>('/me') })
   const q = useQuery({ queryKey: ['feed', groupId], queryFn: () => api<Feed>(`/groups/${groupId}/feed`) })
@@ -47,9 +49,10 @@ function FeedList({ groupId }: { groupId: string }) {
             <div className="row">
               <Avatar name={it.giver.name} url={it.giver.avatar_url} size={36} />
               <div className="grow small">
-                <strong>{it.giver.name}</strong> {tr('подарил(а)')} <strong>{it.receiver.name}</strong>
+                <strong>{it.giver.name}</strong> <BadgeIcons keys={badges.get(it.giver.user_id)} /> {tr('подарил(а)')} <strong>{it.receiver.name}</strong>
                 {it.backup && <div className="badge" style={{ marginTop: 4 }}>{tr('Запасной Санта')}</div>}
                 {it.detected_item && <div className="muted">{it.detected_item}</div>}
+                {it.stars != null && <Stars value={it.stars} label={tr('Оценка получателя')} />}
               </div>
               {it.score != null && <span className="badge">{it.score} / 100</span>}
             </div>
@@ -111,6 +114,7 @@ export default function Reveal() {
   const [vote, setVote] = useState<Vote | null>(null)
   const [error, setError] = useState<unknown>(null)
   const revealed = g.status === 'revealed'
+  const badges = useGroupBadges(g.id, revealed)
   const pairs = useQuery({
     queryKey: ['reveal', g.id],
     queryFn: () => api<RevealPair[]>(`/groups/${g.id}/reveal`),
@@ -171,12 +175,13 @@ export default function Reveal() {
             >
               <Avatar name={p.giver.name} url={p.giver.avatar_url} size={44} />
               <span className="ellipsis" style={{ maxWidth: 84 }}>{p.giver.name}</span>
+              <BadgeIcons keys={badges.get(p.giver.user_id)} />
               {p.backup && <small className="muted">{tr('запасной')}</small>}
             </div>
           )
         })}
       </div>
-      <FeedList groupId={g.id} />
+      <FeedList groupId={g.id} badges={badges} />
       <ErrorText error={pairs.error} />
     </>
   )

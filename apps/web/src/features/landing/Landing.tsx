@@ -5,6 +5,7 @@ import { LangSwitch } from '../../components/brand/LangSwitch'
 import { ThemeToggle } from '../../components/brand/ThemeSwitch'
 import { Logo } from '../../components/brand/Logo'
 import { setHeaderColor } from '../../lib/theme'
+import { AnonymityLink } from '../../components/AnonymityLink'
 
 /** Spec 009 (landing): one festive first screen instead of two plain cards.
  *  Every animation is decorative, aria-hidden, and stops under prefers-reduced-motion. */
@@ -282,6 +283,7 @@ export default function Landing() {
             </div>
           </li>
         </ol>
+        <AnonymityLink className="l-anon" />
       </section>
 
       <section className="l-final reveal">

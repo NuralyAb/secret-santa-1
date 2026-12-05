@@ -14,6 +14,8 @@ import { GroupCollabs } from '../../features/collab/Collabs'
 import { MyDelivery } from '../../features/delivery/Delivery'
 import { tr } from '../../lib/i18n'
 import { LeaveButton, MyRescues, PlayOptions, SitOutCard } from '../../features/care/Care'
+import { GiftRatingCard } from '../../features/rating/Rating'
+import { AnonymityLink } from '../../components/AnonymityLink'
 
 export default function Overview() {
   const { group: g, refetch } = useGroup()
@@ -39,6 +41,7 @@ export default function Overview() {
       refetch()
       qc.invalidateQueries({ queryKey: ['groups'] })
       qc.invalidateQueries({ queryKey: ['progress', g.id] })
+      qc.invalidateQueries({ queryKey: ['rating', g.id] })
     } catch (e) {
       haptic('error')
       setError(e)
@@ -79,6 +82,7 @@ export default function Overview() {
           <div className="row"><IconConfetti size={18} /> {tr('Вручение:')} {dateTime(g.gift_at)}</div>
         </div>
       </div>
+      <AnonymityLink />
 
       {g.draw_error && g.is_organizer && !drawn && <div className="note bad">{g.draw_error}</div>}
       {g.repeat_relaxed && (
@@ -104,6 +108,7 @@ export default function Overview() {
           <Link className="btn ghost block" to="chat/santa">{tr('Написать своему Санте')}</Link>
         </div>
       )}
+      {playing && <GiftRatingCard groupId={g.id} />}
 
       {drawn && g.is_organizer && progress.data && (
         <div className="card stack">

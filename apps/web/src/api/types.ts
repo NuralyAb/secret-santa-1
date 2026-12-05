@@ -183,6 +183,7 @@ export type FeedItem = {
   reactions: Record<string, number>
   my_reactions: string[]
   best_votes: number
+  stars: number | null
 }
 export type Feed = { items: FeedItem[]; my_best: string | null; winner: string | null }
 
@@ -225,3 +226,22 @@ export type RescueCard = {
   wrapped: boolean
 }
 export type LeavePreview = { allowed: boolean; reason: string | null; may_be_guessed: boolean }
+
+/** N17 */
+export type BadgeKey =
+  | 'quiz' | 'early_wishlist' | 'curious' | 'on_time' | 'backup_ready' | 'rescuer'
+  | 'bullseye' | 'best_gift' | 'thankful' | 'organizer' | 'veteran'
+export type Badge = { key: BadgeKey; points: number; per_group: boolean; count: number; last_at: string | null }
+export type MyAchievements = { badges: Badge[]; points: number; level: string; to_next: number | null; new: BadgeKey[] }
+export type MemberBadges = { user_id: string; keys: BadgeKey[] }
+
+/** N18 */
+export type HelpTag = 'wishlist' | 'profile' | 'answers' | 'hard'
+export type GiftRating = { stars: number; text: string | null; show_in_feed: boolean }
+export type HelpRating = { stars: number; tags: HelpTag[] }
+export type RatingView = {
+  as_receiver: { can_rate: boolean; mine: GiftRating | null; about_me: HelpRating | null } | null
+  as_santa: { can_rate: boolean; receiver_name: string; mine: HelpRating | null; about_me: GiftRating | null } | null
+  open_until: string
+}
+export type MyRatings = { as_santa: { count: number; average: number | null }; as_receiver: { count: number; average: number | null } }

@@ -12,6 +12,7 @@ import { Checklist } from '../../features/santa/Checklist'
 import { MyCollab } from '../../features/collab/Collabs'
 import { SantaDelivery } from '../../features/delivery/Delivery'
 import { Handover } from '../../features/santa/Handover'
+import { HelpRatingCard } from '../../features/rating/Rating'
 import { useGroup } from './GroupLayout'
 import { tr } from '../../lib/i18n'
 
@@ -117,6 +118,7 @@ export default function RecipientPage() {
       <div style={{ marginTop: 12 }}>
         <Checklist groupId={g.id} />
       </div>
+      <HelpRatingCard groupId={g.id} />
 
       <div className="section-title">{tr('Вишлист')}</div>
       {wl.items.length === 0 ? (
