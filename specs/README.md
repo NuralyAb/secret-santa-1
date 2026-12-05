@@ -34,6 +34,8 @@
 | N14 | [028-backup-santa](028-backup-santa/spec.md) | P1 |
 | N15 | [029-leave-after-draw](029-leave-after-draw/spec.md) | P2 |
 | N16 | [030-sit-out](030-sit-out/spec.md) | P2 |
+| N17 | [031-achievements](031-achievements/spec.md) | P2 |
+| N18 | [032-mutual-rating](032-mutual-rating/spec.md) | P2 |
 
 Общие правила: [constitution.md](constitution.md). Задачи: [tasks.md](tasks.md). Контракт API: `contracts/openapi.json` (генерируется из FastAPI, команда в README корня).
 
