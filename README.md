@@ -541,6 +541,16 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 | `DELIVERY_KEY` | ключ шифрования адресов (Fernet) |
 | `UPLOAD_DIR` | папка для фото CV-оценки |
 | `SCHEDULER_ENABLED` | включить фоновые задачи |
+| `CRON_SECRET` | включает `/cron/frequent` и `/cron/hourly` для Vercel Cron, запрос несет `Authorization: Bearer <секрет>` |
+
+### Vercel
+
+Два проекта из одного репозитория.
+
+1. **API**: Root Directory `apps/api`. Vercel сам находит `app/main.py`. База: Neon из Marketplace, адрес `postgres://...` API приводит к драйверу psycopg само. Переменные: `JWT_SECRET`, `CRON_SECRET`, `SCHEDULER_ENABLED=false`, `UPLOAD_DIR=/tmp/uploads`, `PUBLIC_WEB_URL` и `CORS_ORIGINS` с адресом веба, по желанию `DEV_LOGIN`, `MAIL_DRIVER=resend`, ключи ИИ.
+2. **Веб**: Root Directory `apps/web`, Framework Vite. Переменная `VITE_API_URL` с адресом API, после ее смены нужен Redeploy. `vercel.json` отдает `index.html` на любые пути.
+
+Ограничения: на тарифе Hobby Vercel Cron запускает задачи раз в день, поэтому автожеребьевка и напоминания приходят с опозданием до суток. Чаще можно вызывать те же адреса внешним планировщиком с тем же заголовком. Фото CV-оценки живут только в `/tmp` одного экземпляра функции и могут пропасть.
 
 ### Telegram-бот
 

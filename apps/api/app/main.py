@@ -8,7 +8,7 @@ from app.core.config import get_settings, production_errors
 from sqlalchemy import inspect, text
 
 from app.core.db import Base, engine
-from app.routers import achievements, auth, bot, collab, delivery, feed, groups, links, me, organizer, ratings, santa, rescue, wishlist, recipient, chat, score, reveal
+from app.routers import achievements, auth, bot, collab, cron, delivery, feed, groups, links, me, organizer, ratings, santa, rescue, wishlist, recipient, chat, score, reveal
 
 logging.basicConfig(level=logging.INFO)
 
@@ -64,7 +64,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     for r in (auth.router, me.router, groups.router, wishlist.router, recipient.router, chat.router, score.router, reveal.router, santa.router, organizer.router, feed.router,
-              collab.router, delivery.router, links.router, bot.router, rescue.router, achievements.router, ratings.router):
+              collab.router, delivery.router, links.router, bot.router, rescue.router, achievements.router, ratings.router, cron.router):
         app.include_router(r)
 
     @app.get("/health")

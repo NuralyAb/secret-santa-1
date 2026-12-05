@@ -163,4 +163,7 @@ def photo(score_id: str, ctx: GroupCtx = Depends(group_ctx)):
     public = ctx.group.status == "revealed" and s.keep_for_reveal
     if not (is_giver or public):
         raise HTTPException(404, "Фото не найдено")
-    return FileResponse(os.path.join(get_settings().upload_dir, s.photo_key), media_type="image/jpeg")
+    path = os.path.join(get_settings().upload_dir, s.photo_key)
+    if not os.path.isfile(path):  # serverless hosts keep files only for the life of one instance
+        raise HTTPException(404, "Фото не найдено")
+    return FileResponse(path, media_type="image/jpeg")

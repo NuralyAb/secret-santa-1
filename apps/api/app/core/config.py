@@ -38,6 +38,7 @@ class Settings(BaseSettings):
 
     upload_dir: str = "./uploads"
     scheduler_enabled: bool = True
+    cron_secret: str = ""  # serverless hosts (Vercel Cron) call /cron/* with "Authorization: Bearer <secret>"
     gift_scores_per_day: int = 5
 
 

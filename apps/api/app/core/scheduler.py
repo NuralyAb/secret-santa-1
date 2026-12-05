@@ -22,27 +22,29 @@ from app.services.jobs import (
 log = logging.getLogger("santamatch.scheduler")
 
 
-def _run(job):
+# Every minute: due draws and mock delivery steps. Every hour: the rest (N14 at risk, N17 achievements, N18 ratings).
+FREQUENT = (auto_draw_due, advance_deliveries)
+HOURLY = (send_gift_reminders, cleanup_photos, purge_delivery_addresses, alert_at_risk, award_due, notify_help_due)
+
+
+def run_job(job):
     db = SessionLocal()
     try:
-        job(db)
+        return job(db)
     except Exception:
         log.exception("scheduled job %s failed", job.__name__)
         db.rollback()
+        return None
     finally:
         db.close()
 
 
 def start() -> BackgroundScheduler:
     sched = BackgroundScheduler(timezone="UTC")
-    sched.add_job(_run, "interval", minutes=1, args=[auto_draw_due], id="auto_draw")
-    sched.add_job(_run, "interval", hours=1, args=[send_gift_reminders], id="reminders")
-    sched.add_job(_run, "interval", hours=1, args=[cleanup_photos], id="photos")
-    sched.add_job(_run, "interval", hours=6, args=[purge_delivery_addresses], id="addresses")
-    sched.add_job(_run, "interval", minutes=1, args=[advance_deliveries], id="deliveries")
-    sched.add_job(_run, "interval", hours=1, args=[alert_at_risk], id="at_risk")  # N14, one note a day
-    sched.add_job(_run, "interval", hours=1, args=[award_due], id="achievements")  # N17
-    sched.add_job(_run, "interval", hours=1, args=[notify_help_due], id="ratings")  # N18
+    for job in FREQUENT:
+        sched.add_job(run_job, "interval", minutes=1, args=[job], id=job.__name__)
+    for job in HOURLY:
+        sched.add_job(run_job, "interval", hours=1, args=[job], id=job.__name__)
     sched.start()
-    _run(auto_draw_due)  # catch up after restart
+    run_job(auto_draw_due)  # catch up after restart
     return sched
