@@ -245,3 +245,16 @@ export type RatingView = {
   open_until: string
 }
 export type MyRatings = { as_santa: { count: number; average: number | null }; as_receiver: { count: number; average: number | null } }
+
+/** Year summary after the reveal: counts and the best gift, no stars or averages. */
+export type YearSummary = {
+  title: string
+  year: number
+  players: number
+  gifts: number
+  received: number
+  rescued: number
+  reactions: number
+  badges: number
+  best: { giver: RevealPair['giver']; receiver: RevealPair['receiver']; item: string | null } | null
+}

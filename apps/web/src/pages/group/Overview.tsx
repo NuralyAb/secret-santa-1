@@ -16,11 +16,14 @@ import { tr } from '../../lib/i18n'
 import { LeaveButton, MyRescues, PlayOptions, SitOutCard } from '../../features/care/Care'
 import { GiftRatingCard } from '../../features/rating/Rating'
 import { AnonymityLink } from '../../components/AnonymityLink'
+import { GiftOpen } from '../../features/celebrate/GiftOpen'
+import { useAuth } from '../../lib/auth'
 
 export default function Overview() {
   const { group: g, refetch } = useGroup()
   const qc = useQueryClient()
   const navigate = useNavigate()
+  const { me } = useAuth()
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -92,6 +95,7 @@ export default function Overview() {
       {g.my_sitting_out ? <SitOutCard g={g} /> : <PlayOptions g={g} />}
       {g.status === 'drawn' && !g.my_sitting_out && <MyRescues groupId={g.id} />}
 
+      {playing && g.status === 'drawn' && me && <GiftOpen groupId={g.id} userId={me.id} />}
       {playing && (
         <div className="card stack">
           <h3 style={{ margin: 0 }}>{tr('Ваш статус')}</h3>
