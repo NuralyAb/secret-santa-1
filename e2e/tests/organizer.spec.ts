@@ -24,16 +24,21 @@ test('organizer edits settings, exclusions and families, removes a member', asyn
   await expect(pair).toBeVisible()
   await expect(page.getByText('Жеребьевка с такими ограничениями возможна.')).toBeVisible()
 
-  // one family: Бек and Дана cannot give to each other either
-  for (const who of ['Бек', 'Дана']) {
-    const field = page.getByLabel(`Семья для ${who}`)
-    await field.fill('Сейтовы')
-    // each save sends the whole map: wait for it, or the next blur sends a map without this family
-    const saved = page.waitForResponse((r) => r.url().endsWith('/exclusions') && r.request().method() === 'PUT')
-    await field.blur()
-    await saved
-    await expect(page.getByLabel(`Семья для ${who}`)).toHaveValue('Сейтовы')
-  }
+  // one family: Бек and Дана cannot give to each other either. Two quick edits on a slow network:
+  // each save sends the whole map, so the second must not erase the first (it once did).
+  await page.route('**/exclusions', async (r) => {
+    if (r.request().method() === 'PUT') await new Promise((ok) => setTimeout(ok, 300))
+    await r.fallback()
+  })
+  await page.getByLabel('Семья для Бек').fill('Сейтовы')
+  await page.getByLabel('Семья для Дана').fill('Сейтовы') // blurs Бек while Дана is typed
+  await page.getByLabel('Семья для Дана').blur()
+  await expect.poll(async () => {
+    const ex = await call<{ families: Record<string, string | null> }>(`/groups/${g.id}/exclusions`, { token: org.token })
+    return [ex.families[bek.id], ex.families[dana.id]]
+  }).toEqual(['Сейтовы', 'Сейтовы'])
+  await page.unroute('**/exclusions')
+  for (const who of ['Бек', 'Дана']) await expect(page.getByLabel(`Семья для ${who}`)).toHaveValue('Сейтовы')
   const ex = await call<{ families: Record<string, string | null> }>(`/groups/${g.id}/exclusions`, { token: org.token })
   expect(ex.families[bek.id]).toBe('Сейтовы')
   expect(ex.families[dana.id]).toBe('Сейтовы')

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { IconTrash } from '@tabler/icons-react'
@@ -27,9 +27,15 @@ export default function Settings() {
   const [a, setA] = useState('')
   const [b, setB] = useState('')
   const [check, setCheck] = useState<Exclusions | null>(null)
+  // Each save sends the whole state: build every change on the latest one (not on this render's copy)
+  // and send one request at a time, so two quick edits never overwrite each other.
+  const latest = useRef<{ pairs: [string, string][]; families: Record<string, string | null> }>({ pairs: [], families: {} })
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  const seq = useRef(0)
 
   useEffect(() => {
     if (ex.data) {
+      latest.current = { pairs: ex.data.pairs, families: ex.data.families }
       setPairs(ex.data.pairs)
       setFamilies(ex.data.families)
       setCheck(ex.data)
@@ -64,16 +70,26 @@ export default function Settings() {
     }
   }
 
-  const saveExclusions = async (nextPairs: [string, string][], nextFamilies: Record<string, string | null>) => {
+  type ExState = typeof latest.current
+  const saveExclusions = (change: (cur: ExState) => ExState) => {
     setError(null)
-    try {
-      const r = await api<Exclusions>(`/groups/${g.id}/exclusions`, { method: 'PUT', body: { pairs: nextPairs, families: nextFamilies } })
-      setPairs(r.pairs)
-      setFamilies(r.families)
-      setCheck(r)
-    } catch (err) {
-      setError(err)
-    }
+    const next = change(latest.current)
+    latest.current = next
+    setPairs(next.pairs)
+    setFamilies(next.families)
+    const id = ++seq.current
+    queue.current = queue.current.then(async () => {
+      try {
+        const r = await api<Exclusions>(`/groups/${g.id}/exclusions`, { method: 'PUT', body: latest.current })
+        if (id !== seq.current) return // a newer change is queued and will send everything
+        latest.current = { pairs: r.pairs, families: r.families }
+        setPairs(r.pairs)
+        setFamilies(r.families)
+        setCheck(r)
+      } catch (err) {
+        setError(err)
+      }
+    })
   }
 
   const remove = async (uid: string) => {
@@ -117,7 +133,7 @@ export default function Settings() {
         {pairs.map(([x, y], i) => (
           <div className="row between" key={`${x}-${y}`}>
             <span>{tr('{a} и {b}', { a: name(x), b: name(y) })}</span>
-            <button className="icon-btn" aria-label={tr('Удалить исключение')} onClick={() => saveExclusions(pairs.filter((_, j) => j !== i), families)}>
+            <button className="icon-btn" aria-label={tr('Удалить исключение')} onClick={() => saveExclusions((c) => ({ ...c, pairs: c.pairs.filter((_, j) => j !== i) }))}>
               <IconTrash size={18} />
             </button>
           </div>
@@ -136,7 +152,7 @@ export default function Settings() {
           className="btn ghost block"
           disabled={!a || !b || a === b}
           onClick={() => {
-            saveExclusions([...pairs, [a, b]], families)
+            saveExclusions((c) => ({ ...c, pairs: [...c.pairs, [a, b]] }))
             setA('')
             setB('')
           }}
@@ -162,7 +178,9 @@ export default function Settings() {
               key={`${m.user_id}-${families[m.user_id] ?? ''}`}
               onBlur={(e) => {
                 const v = e.target.value.trim() || null
-                if (v !== (families[m.user_id] ?? null)) saveExclusions(pairs, { ...families, [m.user_id]: v })
+                if (v !== (latest.current.families[m.user_id] ?? null)) {
+                  saveExclusions((c) => ({ ...c, families: { ...c.families, [m.user_id]: v } }))
+                }
               }}
             />
             {m.role !== 'organizer' && (
