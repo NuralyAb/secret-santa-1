@@ -19,7 +19,7 @@ export default function Join() {
   const [busy, setBusy] = useState(false)
   const q = useQuery({ queryKey: ['invite', code], queryFn: () => api<InvitePreview>(`/invites/${code}`) })
 
-  const join = async () => {
+  const join = async (sitOut = false) => {
     if (!me) {
       localStorage.setItem(RETURN_KEY, `/join/${code}`)
       navigate('/login')
@@ -27,7 +27,7 @@ export default function Join() {
     }
     setBusy(true)
     try {
-      const g = await api<GroupSummary>(`/invites/${code}/join`, { method: 'POST' })
+      const g = await api<GroupSummary>(`/invites/${code}/join`, { method: 'POST', body: { sit_out: sitOut } })
       navigate(`/g/${g.id}`, { replace: true })
     } catch (e) {
       setError(e)
@@ -64,9 +64,14 @@ export default function Join() {
       ) : (
         <>
           <p className="small muted">{tr('Нажимая "Вступить", вы соглашаетесь с бюджетом группы.')}</p>
-          <button className="btn primary block" disabled={busy} onClick={join}>
+          <button className="btn primary block" disabled={busy} onClick={() => join()}>
             {me ? tr('Вступить') : tr('Войти и вступить')}
           </button>
+          {me && (
+            <button className="btn ghost block" style={{ marginTop: 8 }} disabled={busy} onClick={() => join(true)}>
+              {tr('Вступить, но пропустить этот год')}
+            </button>
+          )}
           {!me && (
             <Link className="btn ghost block" style={{ marginTop: 8 }} to="/quiz">{tr('Сначала пройти анкету')}</Link>
           )}

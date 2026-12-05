@@ -717,6 +717,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/JoinIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1477,6 +1494,22 @@
               "type": "string",
               "title": "Group Id"
             }
+          },
+          {
+            "name": "rescue_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rescue Id"
+            }
           }
         ],
         "responses": {
@@ -1509,6 +1542,22 @@
             "schema": {
               "type": "string",
               "title": "Group Id"
+            }
+          },
+          {
+            "name": "rescue_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rescue Id"
             }
           }
         ],
@@ -1977,6 +2026,22 @@
               "type": "string",
               "title": "Group Id"
             }
+          },
+          {
+            "name": "rescue_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rescue Id"
+            }
           }
         ],
         "responses": {
@@ -2009,6 +2074,22 @@
             "schema": {
               "type": "string",
               "title": "Group Id"
+            }
+          },
+          {
+            "name": "rescue_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rescue Id"
             }
           }
         ],
@@ -2307,6 +2388,7 @@
           "organizer"
         ],
         "summary": "Leave",
+        "description": "N8 before the draw; N15 after it, until gift day, with the pairs mended.",
         "operationId": "leave_groups__group_id__leave_post",
         "parameters": [
           {
@@ -2999,6 +3081,315 @@
         }
       }
     },
+    "/groups/{group_id}/sit-out": {
+      "put": {
+        "tags": [
+          "rescue"
+        ],
+        "summary": "Sit Out",
+        "operationId": "sit_out_groups__group_id__sit_out_put",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlagOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{group_id}/backup": {
+      "put": {
+        "tags": [
+          "rescue"
+        ],
+        "summary": "Backup",
+        "operationId": "backup_groups__group_id__backup_put",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlagOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{group_id}/status/give-up": {
+      "post": {
+        "tags": [
+          "rescue"
+        ],
+        "summary": "Give Up",
+        "operationId": "give_up_groups__group_id__status_give_up_post",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GiveUpOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "rescue"
+        ],
+        "summary": "Undo Give Up",
+        "operationId": "undo_give_up_groups__group_id__status_give_up_delete",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{group_id}/rescue": {
+      "post": {
+        "tags": [
+          "rescue"
+        ],
+        "summary": "Rescue",
+        "operationId": "rescue_groups__group_id__rescue_post",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescueOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{group_id}/my-rescues": {
+      "get": {
+        "tags": [
+          "rescue"
+        ],
+        "summary": "My Rescues",
+        "operationId": "my_rescues_groups__group_id__my_rescues_get",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RescueCard"
+                  },
+                  "title": "Response My Rescues Groups  Group Id  My Rescues Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{group_id}/leave-preview": {
+      "get": {
+        "tags": [
+          "rescue"
+        ],
+        "summary": "Leave Preview",
+        "operationId": "leave_preview_groups__group_id__leave_preview_get",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeavePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -3606,6 +3997,15 @@
       },
       "FeedItem": {
         "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "backup": {
+            "type": "boolean",
+            "title": "Backup",
+            "default": false
+          },
           "giver": {
             "$ref": "#/components/schemas/app__routers__feed__Person"
           },
@@ -3666,6 +4066,7 @@
         },
         "type": "object",
         "required": [
+          "key",
           "giver",
           "receiver",
           "photo_url",
@@ -3716,6 +4117,19 @@
           "winner"
         ],
         "title": "FeedOut"
+      },
+      "FlagOut": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on"
+        ],
+        "title": "FlagOut"
       },
       "GiftProfileCard": {
         "properties": {
@@ -3935,6 +4349,19 @@
         ],
         "title": "GiftScoreOut"
       },
+      "GiveUpOut": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "GiveUpOut"
+      },
       "GroupCreate": {
         "properties": {
           "budget_min": {
@@ -4044,6 +4471,27 @@
             },
             "type": "array",
             "title": "Members"
+          },
+          "my_sitting_out": {
+            "type": "boolean",
+            "title": "My Sitting Out",
+            "default": false
+          },
+          "my_backup_ready": {
+            "type": "boolean",
+            "title": "My Backup Ready",
+            "default": false
+          },
+          "sitting_out_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sitting Out Count"
           },
           "invite": {
             "$ref": "#/components/schemas/Links"
@@ -4404,6 +4852,32 @@
             },
             "type": "array",
             "title": "Hints"
+          },
+          "at_risk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At Risk"
+          },
+          "backup_ready": {
+            "type": "integer",
+            "title": "Backup Ready",
+            "default": 0
+          },
+          "reassigned": {
+            "type": "integer",
+            "title": "Reassigned",
+            "default": 0
+          },
+          "sitting_out": {
+            "type": "integer",
+            "title": "Sitting Out",
+            "default": 0
           }
         },
         "type": "object",
@@ -4608,6 +5082,46 @@
           "over_budget"
         ],
         "title": "ItemOut"
+      },
+      "JoinIn": {
+        "properties": {
+          "sit_out": {
+            "type": "boolean",
+            "title": "Sit Out",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "JoinIn"
+      },
+      "LeavePreview": {
+        "properties": {
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "may_be_guessed": {
+            "type": "boolean",
+            "title": "May Be Guessed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "allowed"
+        ],
+        "title": "LeavePreview"
       },
       "LinkIn": {
         "properties": {
@@ -5045,6 +5559,19 @@
         ],
         "title": "NudgeOut"
       },
+      "OnIn": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on"
+        ],
+        "title": "OnIn"
+      },
       "PasswordIn": {
         "properties": {
           "password": {
@@ -5230,6 +5757,11 @@
           "wrapped": {
             "type": "boolean",
             "title": "Wrapped"
+          },
+          "abandoned": {
+            "type": "boolean",
+            "title": "Abandoned",
+            "default": false
           }
         },
         "type": "object",
@@ -5324,6 +5856,95 @@
         "type": "object",
         "title": "RepeatIn"
       },
+      "RescueCard": {
+        "properties": {
+          "rescue_id": {
+            "type": "string",
+            "title": "Rescue Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "wishlist": {
+            "$ref": "#/components/schemas/WishlistOut"
+          },
+          "gift_profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftProfileCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "budget_min": {
+            "type": "integer",
+            "title": "Budget Min"
+          },
+          "budget_max": {
+            "type": "integer",
+            "title": "Budget Max"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "bought": {
+            "type": "boolean",
+            "title": "Bought"
+          },
+          "wrapped": {
+            "type": "boolean",
+            "title": "Wrapped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rescue_id",
+          "name",
+          "avatar_url",
+          "wishlist",
+          "gift_profile",
+          "budget_min",
+          "budget_max",
+          "currency",
+          "bought",
+          "wrapped"
+        ],
+        "title": "RescueCard",
+        "description": "What a backup sees. No previous Santa, no reason (give-up or late)."
+      },
+      "RescueOut": {
+        "properties": {
+          "rescued": {
+            "type": "integer",
+            "title": "Rescued"
+          },
+          "unrescued": {
+            "type": "integer",
+            "title": "Unrescued"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rescued",
+          "unrescued"
+        ],
+        "title": "RescueOut"
+      },
       "RevealPair": {
         "properties": {
           "giver": {
@@ -5342,6 +5963,11 @@
               }
             ],
             "title": "Photo Url"
+          },
+          "backup": {
+            "type": "boolean",
+            "title": "Backup",
+            "default": false
           }
         },
         "type": "object",

@@ -53,11 +53,12 @@ def previous_pairs(db: Session, group: Group) -> list[tuple[str, str]]:
     if not group.previous_group_id:
         return []
     rows = db.scalars(select(Assignment).where(Assignment.group_id == group.previous_group_id)).all()
-    return [(a.giver_id, a.receiver_id) for a in rows]
+    # placeholder givers of orphaned or rescued pairs never actually gave (N14, N15)
+    return [(a.giver_id, a.receiver_id) for a in rows if not (a.orphaned or a.rescued_at)]
 
 
 def draw_input(db: Session, group: Group, with_previous: bool = True) -> DrawInput:
-    rows = members_of(db, group.id)
+    rows = [(m, u) for m, u in members_of(db, group.id) if not m.sitting_out]  # N16
     excl = db.scalars(select(Exclusion).where(Exclusion.group_id == group.id)).all()
     return DrawInput(
         participants=[u.id for _, u in rows],
@@ -109,7 +110,9 @@ def perform_draw(db: Session, group_id: str) -> Group:
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "Жеребьевка уже проведена")
-    for _, user in members_of(db, group.id):
+    for m, user in members_of(db, group.id):
+        if m.sitting_out:  # N16: no draw news for those who skip the year
+            continue
         notify.notify(db, user, "drawn", group.id, notify.t(user.locale, "drawn", title=group.title), group_link(group))
     db.commit()
     return group
@@ -145,7 +148,9 @@ def send_gift_reminders(db: Session) -> int:
         days_left = (aware(g.gift_at).date() - now.date()).days
         if days_left not in (3, 1):
             continue
-        for _, user in members_of(db, g.id):
+        for m, user in members_of(db, g.id):
+            if m.sitting_out:
+                continue
             text = notify.t(user.locale, "gift_soon", title=g.title, days=days_left, budget=notify.fmt_budget(g))
             if notify.notify(db, user, "gift_soon", f"{g.id}:{days_left}", text, group_link(g)):
                 sent += 1
@@ -155,10 +160,30 @@ def send_gift_reminders(db: Session) -> int:
 
 def delete_account(db: Session, user: User) -> None:
     """Spec 010."""
+    from . import care  # local import: care builds on this module
+
     memberships = db.scalars(select(Membership).where(Membership.user_id == user.id)).all()
     for m in memberships:
         group = db.get(Group, m.group_id)
         if group is None:
+            continue
+        if group.status == "drawn" and utcnow() < aware(group.gift_at):
+            # N15: before gift day an account deletion is a leave, so nobody is left without a gift
+            if group.organizer_id == user.id:
+                successor = next((mm for mm, u in members_of(db, group.id)
+                                  if u.id != user.id and not u.deleted_at), None)
+                if successor is not None:
+                    successor.role = "organizer"
+                    group.organizer_id = successor.user_id
+            try:
+                care.check_leave(db, group, user)
+            except HTTPException:
+                continue  # fewer than 3 would stay: keep the pairs as M10 says
+            care.leave_after_draw(db, group, user)
+            db.execute(delete(Exclusion).where(Exclusion.group_id == group.id,
+                                               (Exclusion.user_a == user.id) | (Exclusion.user_b == user.id)))
+            db.delete(m)
+            db.flush()
             continue
         if group.status == "open":
             db.execute(delete(Exclusion).where(Exclusion.group_id == group.id,

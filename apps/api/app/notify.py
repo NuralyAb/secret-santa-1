@@ -36,6 +36,11 @@ TEXTS = {
         "bot_join": "Вас пригласили в Тайного Санту. Нажмите кнопку, чтобы вступить.",
         "bot_help": "Я присылаю результаты жеребьевки, сообщения от Санты и напоминания. Все остальное в приложении.",
         "bot_join_btn": "Вступить",
+        "backup_needed": 'Нужна ваша помощь в группе "{title}": один участник ждет подарок. Бюджет {budget}. Откройте группу, чтобы посмотреть его вишлист.',
+        "at_risk": 'В группе "{title}" подарков под угрозой: {n}. Откройте группу, чтобы передать их запасным Сантам.',
+        "receiver_changed": 'В группе "{title}" у вас новый получатель. Откройте группу, чтобы посмотреть.',
+        "receiver_left_bought": 'Ваш получатель в группе "{title}" вышел из игры. Подарок можно передать ему лично или оставить себе. У вас новый получатель, откройте группу.',
+        "receiver_left_backup": 'Ваш получатель в группе "{title}" вышел из игры. Вы в списке запасных Сант на случай, если кому-то понадобится помощь.',
     },
     "en": {
         "drawn": 'The draw in "{title}" is done. See who you are gifting.',
@@ -57,6 +62,11 @@ TEXTS = {
         "bot_join": "You are invited to a Secret Santa. Tap the button to join.",
         "bot_help": "I send draw results, messages from your Santa and reminders. Everything else is in the app.",
         "bot_join_btn": "Join",
+        "backup_needed": 'Your help is needed in "{title}": someone is waiting for a gift. Budget {budget}. Open the group to see their wishlist.',
+        "at_risk": 'Gifts at risk in "{title}": {n}. Open the group to hand them to backup Santas.',
+        "receiver_changed": 'You have a new giftee in "{title}". Open the group to see who.',
+        "receiver_left_bought": 'Your giftee in "{title}" left the game. You can give them the gift in person or keep it. You have a new giftee, open the group.',
+        "receiver_left_backup": 'Your giftee in "{title}" left the game. You are on the backup Santa list in case someone needs help.',
     },
     "kk": {
         "drawn": '"{title}" тобында жеребе тартылды. Кімге сыйлық беретініңізді біліңіз.',
@@ -78,6 +88,11 @@ TEXTS = {
         "bot_join": "Сізді Құпия Сантаға шақырды. Қосылу үшін батырманы басыңыз.",
         "bot_help": "Мен жеребе нәтижесін, Сантаның хабарламаларын және еске салғыштарды жіберемін. Қалғанының бәрі қосымшада.",
         "bot_join_btn": "Қосылу",
+        "backup_needed": '"{title}" тобында көмегіңіз керек: бір қатысушы сыйлық күтіп отыр. Бюджет {budget}. Оның тілектер тізімін көру үшін топты ашыңыз.',
+        "at_risk": '"{title}" тобында қауіп төнген сыйлықтар: {n}. Оларды қосалқы Санталарға беру үшін топты ашыңыз.',
+        "receiver_changed": '"{title}" тобында сізде жаңа сыйлық алушы бар. Көру үшін топты ашыңыз.',
+        "receiver_left_bought": '"{title}" тобындағы сыйлық алушыңыз ойыннан шықты. Сыйлықты оған жеке беруге немесе өзіңізге қалдыруға болады. Сізде жаңа сыйлық алушы бар, топты ашыңыз.',
+        "receiver_left_backup": '"{title}" тобындағы сыйлық алушыңыз ойыннан шықты. Біреуге көмек керек болса, сіз қосалқы Санталар тізіміндесіз.',
     },
 }
 

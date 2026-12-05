@@ -88,6 +88,9 @@ class MyStatus(BaseModel):
 
 class GroupDetail(GroupOut):
     members: list[MemberOut]
+    my_sitting_out: bool = False  # N16
+    my_backup_ready: bool = False  # N14
+    sitting_out_count: int | None = None  # N16, organizer only, a number
     invite: Links
     my_status: MyStatus
     draw_error: str | None = None
@@ -105,8 +108,13 @@ def links(group: Group) -> Links:
     return Links(code=group.invite_code, web=f"{s.public_web_url}/join/{group.invite_code}", telegram=tg)
 
 
+def _playing_count(db: Session, group_id: str) -> int:
+    return db.scalar(select(func.count()).select_from(Membership).where(
+        Membership.group_id == group_id, Membership.sitting_out.is_(False))) or 0
+
+
 def _summary(db: Session, g: Group, user: User) -> GroupOut:
-    count = db.scalar(select(func.count()).select_from(Membership).where(Membership.group_id == g.id))
+    count = _playing_count(db, g.id)  # N16: those who skip the year are not counted
     return GroupOut(
         id=g.id, title=g.title, budget_min=g.budget_min, budget_max=g.budget_max, currency=g.currency,
         draw_at=aware(g.draw_at), gift_at=aware(g.gift_at), status=g.status,
@@ -116,7 +124,10 @@ def _summary(db: Session, g: Group, user: User) -> GroupOut:
 
 def _detail(ctx: GroupCtx) -> GroupDetail:
     db, g, user = ctx.db, ctx.group, ctx.user
-    members = [MemberOut(user_id=u.id, name=u.name, avatar_url=u.avatar_url, role=m.role) for m, u in members_of(db, g.id)]
+    rows = members_of(db, g.id)
+    # N16: a member who skips the year is hidden from everyone but themselves
+    members = [MemberOut(user_id=u.id, name=u.name, avatar_url=u.avatar_url, role=m.role)
+               for m, u in rows if not m.sitting_out or u.id == user.id]
     status = MyStatus()
     if g.status != "open":
         mine = db.scalar(select(Assignment).where(Assignment.group_id == g.id, Assignment.giver_id == user.id))
@@ -125,6 +136,8 @@ def _detail(ctx: GroupCtx) -> GroupDetail:
     base = _summary(db, g, user).model_dump()
     return GroupDetail(
         **base, members=members, invite=links(g), my_status=status,
+        my_sitting_out=bool(ctx.membership.sitting_out), my_backup_ready=bool(ctx.membership.backup_ready),
+        sitting_out_count=sum(1 for m, _ in rows if m.sitting_out) if ctx.is_organizer else None,
         draw_error=g.draw_error if ctx.is_organizer else None, reveal_vote_open=g.reveal_vote_open,
         template=g.template, repeat_relaxed=bool(g.repeat_relaxed) and ctx.is_organizer,
         previous_group_id=g.previous_group_id,
@@ -242,7 +255,7 @@ def _by_code(db: Session, code: str) -> Group:
 @router.get("/invites/{code}", response_model=InvitePreview)
 def invite_preview(code: str, db: Session = Depends(get_db)):
     g = _by_code(db, code)
-    count = db.scalar(select(func.count()).select_from(Membership).where(Membership.group_id == g.id))
+    count = _playing_count(db, g.id)
     org = db.get(User, g.organizer_id)
     return InvitePreview(
         title=g.title, budget_min=g.budget_min, budget_max=g.budget_max, currency=g.currency,
@@ -251,14 +264,18 @@ def invite_preview(code: str, db: Session = Depends(get_db)):
     )
 
 
+class JoinIn(BaseModel):
+    sit_out: bool = False  # N16: "join, but skip this year"
+
+
 @router.post("/invites/{code}/join", response_model=GroupOut)
-def join(code: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def join(code: str, body: JoinIn | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)):
     g = _by_code(db, code)
     existing = db.scalar(select(Membership).where(Membership.group_id == g.id, Membership.user_id == user.id))
     if existing is None:
         if g.status != "open":
             raise HTTPException(409, "Жеребьевка в этой группе уже прошла, вступить нельзя")
-        db.add(Membership(group_id=g.id, user_id=user.id))
+        db.add(Membership(group_id=g.id, user_id=user.id, sitting_out=bool(body and body.sit_out)))
         db.commit()
     return _summary(db, g, user)
 
@@ -336,10 +353,7 @@ class ProgressOut(BaseModel):
 @router.get("/groups/{group_id}/progress", response_model=ProgressOut)
 def progress(ctx: GroupCtx = Depends(group_ctx)):
     ctx.require_organizer()
-    db, gid = ctx.db, ctx.group.id
-    base = select(func.count()).select_from(Assignment).where(Assignment.group_id == gid)
-    return ProgressOut(
-        total=db.scalar(base) or 0,
-        bought=db.scalar(base.where(Assignment.bought_at.is_not(None))) or 0,
-        received=db.scalar(base.where(Assignment.received_at.is_not(None))) or 0,
-    )
+    from .. import care
+
+    total, bought, received = care.progress_counts(ctx.db, ctx.group)  # N14: rescued pairs use backup marks
+    return ProgressOut(total=total, bought=bought, received=received)

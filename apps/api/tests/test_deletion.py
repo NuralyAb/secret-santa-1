@@ -2,12 +2,18 @@
 
 from conftest import login, make_group
 
-from app.db import SessionLocal
-from app.models import GiftProfile, User
+from datetime import timedelta
+
+from app.db import SessionLocal, utcnow
+from app.models import GiftProfile, Group, User
 
 
 def test_delete_after_draw_keeps_pairs_and_wipes_data(client, drawn_group):
+    """After gift day M10 keeps the pairs; before it, deletion is a leave (N15, tested in test_n14_n16)."""
     g, members = drawn_group
+    with SessionLocal() as db:
+        db.get(Group, g["id"]).gift_at = utcnow() - timedelta(hours=1)
+        db.commit()
     victim = members[2]
     vid = client.get("/me", headers=victim).json()["id"]
     client.put("/me/gift-profile", json={"answers": {"weekend": "plaid"}}, headers=victim)

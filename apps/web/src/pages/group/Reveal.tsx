@@ -36,9 +36,9 @@ function FeedList({ groupId }: { groupId: string }) {
     <>
       <div className="section-title">{tr('Лента подарков')}</div>
       {q.data.items.map((it) => {
-        const winner = q.data!.winner === it.giver.user_id
+        const winner = q.data!.winner === it.key
         return (
-          <div key={it.giver.user_id} className={`card${winner ? ' winner' : ''}`}>
+          <div key={it.key} className={`card${winner ? ' winner' : ''}`}>
             {winner && (
               <div className="badge gold" style={{ marginBottom: 8 }}>
                 <IconTrophy size={14} /> {tr('Лучший подарок группы')}
@@ -48,6 +48,7 @@ function FeedList({ groupId }: { groupId: string }) {
               <Avatar name={it.giver.name} url={it.giver.avatar_url} size={36} />
               <div className="grow small">
                 <strong>{it.giver.name}</strong> {tr('подарил(а)')} <strong>{it.receiver.name}</strong>
+                {it.backup && <div className="badge" style={{ marginTop: 4 }}>{tr('Запасной Санта')}</div>}
                 {it.detected_item && <div className="muted">{it.detected_item}</div>}
               </div>
               {it.score != null && <span className="badge">{it.score} / 100</span>}
@@ -62,7 +63,7 @@ function FeedList({ groupId }: { groupId: string }) {
                     className={on ? 'on' : ''}
                     aria-label={tr(label)}
                     aria-pressed={on}
-                    onClick={() => run(() => api(`/groups/${groupId}/feed/${it.giver.user_id}/reactions/${key}`, { method: on ? 'DELETE' : 'POST' }))}
+                    onClick={() => run(() => api(`/groups/${groupId}/feed/${it.key}/reactions/${key}`, { method: on ? 'DELETE' : 'POST' }))}
                   >
                     <Icon size={16} /> {it.reactions[key] || ''}
                   </button>
@@ -70,10 +71,10 @@ function FeedList({ groupId }: { groupId: string }) {
               })}
               {me.data?.id !== it.giver.user_id && (
                 <button
-                  className={q.data!.my_best === it.giver.user_id ? 'on' : ''}
-                  onClick={() => run(() => api(`/groups/${groupId}/feed/best`, { method: 'PUT', body: { giver_id: it.giver.user_id } }))}
+                  className={q.data!.my_best === it.key ? 'on' : ''}
+                  onClick={() => run(() => api(`/groups/${groupId}/feed/best`, { method: 'PUT', body: { giver_id: it.key } }))}
                 >
-                  <IconTrophy size={16} /> {q.data!.my_best === it.giver.user_id ? tr('Ваш голос') : tr('Лучший')} {it.best_votes || ''}
+                  <IconTrophy size={16} /> {q.data!.my_best === it.key ? tr('Ваш голос') : tr('Лучший')} {it.best_votes || ''}
                 </button>
               )}
             </div>
@@ -164,12 +165,13 @@ export default function Reveal() {
           const angle = (i / Math.max(n, 1)) * Math.PI * 2 - Math.PI / 2
           return (
             <div
-              key={p.giver.user_id}
+              key={i}
               className="node"
               style={{ left: `${50 + 40 * Math.cos(angle)}%`, top: `${50 + 40 * Math.sin(angle)}%`, animationDelay: `${i * 0.25}s` }}
             >
               <Avatar name={p.giver.name} url={p.giver.avatar_url} size={44} />
               <span className="ellipsis" style={{ maxWidth: 84 }}>{p.giver.name}</span>
+              {p.backup && <small className="muted">{tr('запасной')}</small>}
             </div>
           )
         })}

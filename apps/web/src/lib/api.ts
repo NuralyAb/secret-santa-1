@@ -99,6 +99,9 @@ export type GroupDetail = GroupSummary & {
   template: string | null
   repeat_relaxed: boolean
   previous_group_id: string | null
+  my_sitting_out: boolean
+  my_backup_ready: boolean
+  sitting_out_count: number | null
 }
 
 export type InvitePreview = {
@@ -154,6 +157,7 @@ export type Recipient = {
   bought: boolean
   pooled_budget_max: number
   wrapped: boolean
+  abandoned: boolean
 }
 
 export type Idea = { title: string; why: string; price: number }
@@ -204,6 +208,7 @@ export type RevealPair = {
   giver: { user_id: string; name: string; avatar_url: string | null }
   receiver: { user_id: string; name: string; avatar_url: string | null }
   photo_url: string | null
+  backup: boolean
 }
 
 export type Checklist = { days_left: number; steps: { key: string; done: boolean; current: boolean }[] }
@@ -214,6 +219,10 @@ export type Insights = {
   not_bought: number | null
   not_received: number | null
   hints: { kind: string; text: string; count: number; action: string | null }[]
+  at_risk: number | null
+  backup_ready: number
+  reassigned: number
+  sitting_out: number
 }
 
 export type GroupTemplate = {
@@ -226,6 +235,8 @@ export type GroupTemplate = {
 }
 
 export type FeedItem = {
+  key: string
+  backup: boolean
   giver: { user_id: string; name: string; avatar_url: string | null }
   receiver: { user_id: string; name: string; avatar_url: string | null }
   photo_url: string | null
@@ -261,3 +272,18 @@ export type DeliveryState = {
 export type Address = { city: string; address: string; phone: string; note: string | null }
 
 export type LinkPreview = { title: string | null; price: number | null; currency: string | null; image_url: string | null; site: string | null }
+
+// N14 backup Santa, N15 leave after the draw
+export type RescueCard = {
+  rescue_id: string
+  name: string
+  avatar_url: string | null
+  wishlist: Wishlist
+  gift_profile: ProfileCard | null
+  budget_min: number
+  budget_max: number
+  currency: string
+  bought: boolean
+  wrapped: boolean
+}
+export type LeavePreview = { allowed: boolean; reason: string | null; may_be_guessed: boolean }

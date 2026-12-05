@@ -1,4 +1,4 @@
-"""Auto draw at draw_at, gift-day reminders, photo cleanup (specs 004, 008, 013).
+"""Auto draw at draw_at, gift-day reminders, photo cleanup, gifts at risk (specs 004, 008, 013, 028).
 
 On start it also catches up on draws that were due while the service was down.
 """
@@ -7,6 +7,7 @@ import logging
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
+from .care import alert_at_risk
 from .db import SessionLocal
 from .services import (advance_deliveries, auto_draw_due, cleanup_photos, purge_delivery_addresses,
                        send_gift_reminders)
@@ -32,6 +33,7 @@ def start() -> BackgroundScheduler:
     sched.add_job(_run, "interval", hours=1, args=[cleanup_photos], id="photos")
     sched.add_job(_run, "interval", hours=6, args=[purge_delivery_addresses], id="addresses")
     sched.add_job(_run, "interval", minutes=1, args=[advance_deliveries], id="deliveries")
+    sched.add_job(_run, "interval", hours=1, args=[alert_at_risk], id="at_risk")  # N14, one note a day
     sched.start()
     _run(auto_draw_due)  # catch up after restart
     return sched

@@ -269,7 +269,7 @@ def test_repeat_before_draw_and_leave(client):
     client.post(f"/invites/{g['invite']['code']}/join", headers=h)
     assert client.post(f"/groups/{g['id']}/leave", headers=h).status_code == 204
     assert client.get(f"/groups/{g['id']}", headers=h).status_code == 404
-    assert client.post(f"/groups/{g['id']}/leave", headers=org).status_code == 422
+    assert client.post(f"/groups/{g['id']}/leave", headers=org).status_code == 409  # N15 makes it 409
 
 
 def test_forbidden_pairs_property():

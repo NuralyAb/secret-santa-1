@@ -28,14 +28,25 @@ class GroupCtx:
         if self.group.status == "open":
             raise HTTPException(409, "Жеребьевка еще не проведена")
 
-    def as_giver(self) -> Assignment:
-        """The only way to reach a pair: as its giver (constitution 1.2)."""
+    def as_giver(self, allow_rescued: bool = False) -> Assignment:
+        """The only way to reach a pair: as its giver (constitution 1.2).
+
+        N14: once a pair is handed to a backup, its old Santa loses it. N15: an orphaned pair keeps a
+        placeholder giver who must never see the receiver."""
         self.require_drawn()
         a = self.db.scalar(
             select(Assignment).where(Assignment.group_id == self.group.id, Assignment.giver_id == self.user.id)
         )
         if a is None:
+            if self.membership.backup_ready:
+                raise HTTPException(409, {"code": "no_pair",
+                                          "message": "Сейчас у вас нет получателя. Вы в списке запасных Сант."})
             raise HTTPException(404, "Вы не участвовали в этой жеребьевке")
+        if a.orphaned:
+            raise HTTPException(409, {"code": "left",
+                                      "message": "Ваш получатель вышел из игры. Вы в списке запасных Сант."})
+        if a.rescued_at and not allow_rescued:
+            raise HTTPException(409, {"code": "rescued", "message": "Ваш получатель передан запасному Санте"})
         return a
 
     def as_receiver(self) -> Assignment:

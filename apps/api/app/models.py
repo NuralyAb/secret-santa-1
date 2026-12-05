@@ -80,6 +80,7 @@ class Group(Base):
     template: Mapped[str | None] = mapped_column(String(20))
     previous_group_id: Mapped[str | None] = mapped_column(String(36))
     repeat_relaxed: Mapped[bool] = mapped_column(Boolean, default=False)
+    reassigned_count: Mapped[int] = mapped_column(Integer, default=0)  # N15, organizer sees only this number
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -92,6 +93,8 @@ class Membership(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     role: Mapped[str] = mapped_column(String(10), default="member")  # organizer | member
     family_tag: Mapped[str | None] = mapped_column(String(40))
+    backup_ready: Mapped[bool] = mapped_column(Boolean, default=False)  # N14
+    sitting_out: Mapped[bool] = mapped_column(Boolean, default=False)  # N16, reason is never asked
     joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -147,6 +150,25 @@ class Assignment(Base):
     ideas_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     wrapped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     handover_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    abandoned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # N14 give-up
+    rescued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # N14 handed to a backup
+    # N15: the receiver's Santa left and nobody could take over. The stored giver_id is only a
+    # placeholder for the unique index; that user must never see this pair.
+    orphaned: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Rescue(Base):
+    """N14: a backup Santa takes over a pair. Never exposes the pair's previous giver."""
+
+    __tablename__ = "rescues"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    group_id: Mapped[str] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), index=True)
+    assignment_id: Mapped[str] = mapped_column(ForeignKey("assignments.id", ondelete="CASCADE"), unique=True)
+    backup_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    bought_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    wrapped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Message(Base):

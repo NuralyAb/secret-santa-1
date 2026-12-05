@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { IconBulb, IconCamera, IconExternalLink, IconMessageCircle } from '@tabler/icons-react'
-import { api } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
 import type { Idea, Recipient } from '../../lib/api'
 import { budget, money } from '../../lib/format'
 import { haptic } from '../../lib/telegram'
@@ -47,14 +47,34 @@ export default function RecipientPage() {
     }
   }
 
+  const giveUp = async (undo: boolean) => {
+    if (!undo && !confirm(tr('Не успеваете подарить? Вашего получателя передадут запасному Санте, и он все равно получит подарок. Никто не узнает, что это были вы.')))
+      return
+    setError(null)
+    try {
+      await api(`/groups/${g.id}/status/give-up`, { method: undo ? 'DELETE' : 'POST' })
+      haptic(undo ? 'success' : 'warning')
+      qc.invalidateQueries({ queryKey: ['recipient', g.id] })
+    } catch (e) {
+      setError(e)
+    }
+  }
+
   if (q.isLoading) return <Spinner />
-  if (q.error || !q.data)
+  if (q.error || !q.data) {
+    const code = q.error instanceof ApiError ? (q.error.data as { detail?: { code?: string } })?.detail?.code : undefined
+    const text: Record<string, string> = {
+      rescued: tr('Ваш получатель передан запасному Санте. Он обязательно получит подарок, спасибо, что сказали честно.'),
+      left: tr('Ваш получатель вышел из игры. Вы в списке запасных Сант: если кому-то понадобится помощь, мы напишем.'),
+      no_pair: tr('Сейчас у вас нет получателя. Вы в списке запасных Сант: если кому-то понадобится помощь, мы напишем.'),
+    }
     return (
       <>
         <TopBar title={tr('Подопечный')} back={`/g/${g.id}`} />
-        <ErrorText error={q.error} />
+        {code && text[code] ? <div className="card">{text[code]}</div> : <ErrorText error={q.error} />}
       </>
     )
+  }
   const r = q.data
   const wl = r.wishlist
 
@@ -86,6 +106,13 @@ export default function RecipientPage() {
           {r.wrapped ? tr('Упакован. Отменить') : tr('Упаковал')}
         </button>
       </div>
+
+      {r.abandoned && (
+        <div className="note" style={{ marginTop: 12 }}>
+          {tr('Вы сказали, что не успеваете. Организатор передаст вашего получателя запасному Санте.')}{' '}
+          <button className="btn ghost sm" onClick={() => giveUp(true)}>{tr('Я все-таки успею')}</button>
+        </div>
+      )}
 
       <div style={{ marginTop: 12 }}>
         <Checklist groupId={g.id} />
@@ -152,6 +179,11 @@ export default function RecipientPage() {
       <div style={{ height: 12 }} />
       <SantaDelivery groupId={g.id} />
       <Handover groupId={g.id} />
+      {!r.abandoned && !r.bought && (
+        <button className="btn ghost block" style={{ marginTop: 16 }} onClick={() => giveUp(false)}>
+          {tr('Не успеваю подарить')}
+        </button>
+      )}
       <ErrorText error={error} />
     </>
   )

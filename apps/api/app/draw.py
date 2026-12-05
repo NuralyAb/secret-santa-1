@@ -210,3 +210,68 @@ def draw(inp: DrawInput, rng: random.Random | None = None) -> dict[str, str]:
     if len(matching) < len(inp.participants):
         _raise_hall(inp, adj, matching)
     return matching
+
+
+# ---------- generic matching (N14 rescue, N15 leave) ----------
+
+def max_match(left: Sequence[str], adj: Mapping[str, Sequence[str]], rng: random.Random) -> dict[str, str]:
+    """Maximum bipartite matching left -> right (Kuhn) on shuffled lists. May be partial."""
+    order = list(left)
+    rng.shuffle(order)
+    shuffled = {x: rng.sample(list(adj.get(x, ())), len(adj.get(x, ()))) for x in order}
+    match_r: dict[str, str] = {}
+
+    def augment(x: str, seen: set[str]) -> bool:
+        for y in shuffled[x]:
+            if y in seen:
+                continue
+            seen.add(y)
+            if y not in match_r or augment(match_r[y], seen):
+                match_r[y] = x
+                return True
+        return False
+
+    for x in order:
+        augment(x, set())
+    return {x: y for y, x in match_r.items()}
+
+
+@dataclass
+class LeavePlan:
+    """N15: how to mend the pairs after `leaver` quits.
+
+    kind: shuffle (movable Santas reshuffled), glue (G now gives R), orphan (R has nobody yet).
+    new_pairs: giver -> receiver rows to write (G included). reassigned: other givers whose receiver changed.
+    """
+
+    kind: str
+    giver_of_leaver: str
+    receiver_of_leaver: str
+    new_pairs: dict[str, str]
+    reassigned: list[str]
+
+
+def plan_leave(
+    pairs: Mapping[str, str],
+    leaver: str,
+    movable: Iterable[str],
+    allowed,
+    rng: random.Random | None = None,
+) -> LeavePlan:
+    """Spec 029, steps 2-5. `pairs` is giver -> receiver for the whole group, `allowed(g, r)` checks
+    exclusions and families. Pure: the caller writes the result in one transaction."""
+    rng = rng or secrets.SystemRandom()
+    g_of_l = next(g for g, r in pairs.items() if r == leaver)
+    r_of_l = pairs[leaver]
+    others = [g for g in movable if g not in (g_of_l, leaver) and pairs.get(g) not in (None, leaver)]
+    if len(others) >= 2:
+        old = {g: pairs[g] for g in others}
+        givers = others + [g_of_l]
+        receivers = [old[g] for g in others] + [r_of_l]
+        adj = {g: [r for r in receivers if r != g and allowed(g, r) and old.get(g) != r] for g in givers}
+        m = max_match(givers, adj, rng)
+        if len(m) == len(givers):
+            return LeavePlan("shuffle", g_of_l, r_of_l, m, others)
+    if g_of_l != r_of_l and allowed(g_of_l, r_of_l):
+        return LeavePlan("glue", g_of_l, r_of_l, {g_of_l: r_of_l}, [])
+    return LeavePlan("orphan", g_of_l, r_of_l, {}, [])

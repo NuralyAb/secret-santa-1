@@ -28,7 +28,7 @@ export default function GroupLayout() {
       </>
     )
   const g = q.data
-  const drawn = g.status !== 'open'
+  const drawn = g.status !== 'open' && !g.my_sitting_out
   const tabs = [
     { to: `/g/${id}`, label: tr('Группа'), icon: IconHome, end: true },
     { to: `/g/${id}/wishlist`, label: tr('Вишлист'), icon: IconListCheck },

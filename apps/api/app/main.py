@@ -8,7 +8,7 @@ from .config import get_settings
 from sqlalchemy import inspect, text
 
 from .db import Base, engine
-from .routers import auth, bot, collab, delivery, feed, groups, links, me, organizer, pairs, santa
+from .routers import auth, bot, collab, delivery, feed, groups, links, me, organizer, pairs, santa, rescue
 
 logging.basicConfig(level=logging.INFO)
 
@@ -18,11 +18,13 @@ def _add_missing_columns() -> None:
     added = {
         "users": {"password_hash": "VARCHAR(200)"},
         "groups": {"template": "VARCHAR(20)", "previous_group_id": "VARCHAR(36)",
-                   "repeat_relaxed": "BOOLEAN DEFAULT FALSE"},
+                   "repeat_relaxed": "BOOLEAN DEFAULT FALSE", "reassigned_count": "INTEGER DEFAULT 0"},
+        "memberships": {"backup_ready": "BOOLEAN DEFAULT FALSE", "sitting_out": "BOOLEAN DEFAULT FALSE"},
         "wishlist_items": {"image_url": "VARCHAR(1000)"},
         "assignments": {"viewed_at": "TIMESTAMP WITH TIME ZONE", "ideas_at": "TIMESTAMP WITH TIME ZONE",
                         "wrapped_at": "TIMESTAMP WITH TIME ZONE",
-                        "handover_hash": "VARCHAR(64)"},
+                        "handover_hash": "VARCHAR(64)", "abandoned_at": "TIMESTAMP WITH TIME ZONE",
+                        "rescued_at": "TIMESTAMP WITH TIME ZONE", "orphaned": "BOOLEAN DEFAULT FALSE"},
         "messages": {"kind": "VARCHAR(10) DEFAULT 'text'", "payload": "JSON"},
     }
     insp = inspect(engine)
@@ -59,7 +61,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     for r in (auth.router, me.router, groups.router, pairs.router, santa.router, organizer.router, feed.router,
-              collab.router, delivery.router, links.router, bot.router):
+              collab.router, delivery.router, links.router, bot.router, rescue.router):
         app.include_router(r)
 
     @app.get("/health")

@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field, HttpUrl
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import ai, notify, questions, spoiler
+from .. import ai, care, notify, questions, spoiler
 from .. import profile as gp
 from ..budget import budget_subscore, is_over_budget
 from ..catalog import fallback_ideas
@@ -38,6 +38,7 @@ from ..models import (
     IdeaCache,
     Membership,
     Message,
+    Rescue,
     RevealVote,
     User,
     WishlistItem,
@@ -187,6 +188,7 @@ class RecipientOut(BaseModel):
     bought: bool
     pooled_budget_max: int
     wrapped: bool
+    abandoned: bool = False  # N14: the Santa said "I can't make it"; a backup takes over on rescue
 
 
 def _profile_card(db: Session, user_id: str) -> GiftProfileCard | None:
@@ -210,6 +212,7 @@ def my_recipient(ctx: GroupCtx = Depends(group_ctx)):
         gift_profile=_profile_card(ctx.db, r.id), budget_min=g.budget_min, budget_max=g.budget_max,
         currency=g.currency, bought=a.bought_at is not None,
         pooled_budget_max=pooled_budget_max(ctx.db, g, a), wrapped=a.wrapped_at is not None,
+        abandoned=a.abandoned_at is not None,
     )
 
 
@@ -257,7 +260,10 @@ class SpoilerIn(BaseModel):
 
 def _chat_assignment(ctx: GroupCtx, chat: ChatRole) -> tuple[Assignment, str]:
     if chat == "recipient":  # I am the Santa
-        return ctx.as_giver(), "santa"
+        a = ctx.as_giver(allow_rescued=True)
+        if a.rescued_at:  # N14: the pair went to a backup, the old chat is closed
+            raise HTTPException(403, "Чат закрыт: получатель передан запасному Санте")
+        return a, "santa"
     return ctx.as_receiver(), "receiver"
 
 
@@ -354,27 +360,48 @@ def send_message(chat: ChatRole, body: MessageIn, ctx: GroupCtx = Depends(group_
     m = Message(assignment_id=a.id, sender_role=my_role, body=text, kind=kind, payload=payload)
     db.add(m)
     db.flush()
-    other = db.get(User, a.receiver_id if my_role == "santa" else a.giver_id)
-    key = "msg_from_santa" if my_role == "santa" else "msg_from_recipient"
-    bucket = int(time.time() // 300)
-    notify.notify(db, other, "message", f"{a.id}:{my_role}:{bucket}",
-                  notify.t(other.locale, key, title=ctx.group.title), group_link(ctx.group))
+    # nobody reads the Santa side of a rescued or orphaned pair: do not ping the placeholder giver
+    silent = my_role == "receiver" and (a.orphaned or a.rescued_at)
+    other = None if silent else db.get(User, a.receiver_id if my_role == "santa" else a.giver_id)
+    if other is not None:
+        key = "msg_from_santa" if my_role == "santa" else "msg_from_recipient"
+        bucket = int(time.time() // 300)
+        notify.notify(db, other, "message", f"{a.id}:{my_role}:{bucket}",
+                      notify.t(other.locale, key, title=ctx.group.title), group_link(ctx.group))
     db.commit()
     return _out(m, my_role, ctx.user.locale)
 
 
 # ---------- statuses (M7) ----------
 
+def my_rescue(ctx: GroupCtx, rescue_id: str) -> Rescue:
+    """N14: a backup Santa reaches a rescued pair only through its own rescue row."""
+    r = ctx.db.get(Rescue, rescue_id)
+    if r is None or r.group_id != ctx.group.id or r.backup_id != ctx.user.id:
+        raise HTTPException(404, "Не найдено")
+    return r
+
+
 @router.post("/groups/{group_id}/status/bought", status_code=204)
-def mark_bought(ctx: GroupCtx = Depends(group_ctx)):
-    a = ctx.as_giver()
-    a.bought_at = a.bought_at or utcnow()
+def mark_bought(rescue_id: str | None = None, ctx: GroupCtx = Depends(group_ctx)):
+    if rescue_id:
+        r = my_rescue(ctx, rescue_id)
+        r.bought_at = r.bought_at or utcnow()
+    else:
+        # N14: a late "bought" is accepted even after a rescue; before it, it takes the pair out of risk
+        a = ctx.as_giver(allow_rescued=True)
+        a.bought_at = a.bought_at or utcnow()
+        if not a.rescued_at:
+            a.abandoned_at = None
     ctx.db.commit()
 
 
 @router.delete("/groups/{group_id}/status/bought", status_code=204)
-def unmark_bought(ctx: GroupCtx = Depends(group_ctx)):
-    ctx.as_giver().bought_at = None
+def unmark_bought(rescue_id: str | None = None, ctx: GroupCtx = Depends(group_ctx)):
+    if rescue_id:
+        my_rescue(ctx, rescue_id).bought_at = None
+    else:
+        ctx.as_giver(allow_rescued=True).bought_at = None
     ctx.db.commit()
 
 
@@ -590,11 +617,13 @@ def reveal_vote(body: VoteIn, ctx: GroupCtx = Depends(group_ctx)):
     g, db = ctx.group, ctx.db
     if not g.reveal_vote_open or g.status == "open":
         raise HTTPException(409, "Голосование еще не открыто")
+    if ctx.membership.sitting_out:
+        raise HTTPException(409, "Вы пропускаете этот год")
     v = db.get(RevealVote, (g.id, ctx.user.id)) or RevealVote(group_id=g.id, user_id=ctx.user.id)
     v.vote = body.vote
     db.add(v)
     db.flush()
-    total = db.scalar(select(func.count()).select_from(Membership).where(Membership.group_id == g.id))
+    total = len(care.playing(db, g.id))  # N16: those who sat the year out do not vote
     yes = db.scalar(select(func.count()).select_from(RevealVote).where(RevealVote.group_id == g.id, RevealVote.vote.is_(True)))
     no = db.scalar(select(func.count()).select_from(RevealVote).where(RevealVote.group_id == g.id, RevealVote.vote.is_(False)))
     if yes * 2 > total:  # majority of members, not of voters (spec 014, AC 3)
@@ -613,6 +642,7 @@ class RevealPair(BaseModel):
     giver: PersonOut
     receiver: PersonOut
     photo_url: str | None
+    backup: bool = False  # N14: the giver is a backup Santa; the Santa who did not make it is not shown
 
 
 @router.get("/groups/{group_id}/reveal", response_model=list[RevealPair])
@@ -620,8 +650,10 @@ def reveal(ctx: GroupCtx = Depends(group_ctx)):
     g, db = ctx.group, ctx.db
     if g.status != "revealed":
         raise HTTPException(403, "Пары раскрываются только по решению группы в день вручения")
+    rescues = care.rescues_by_pair(db, g)
     pairs = {a.giver_id: a for a in db.scalars(select(Assignment).where(Assignment.group_id == g.id)).all()}
-    users = {u.id: u for u in db.scalars(select(User).where(User.id.in_(list(pairs)))).all()}
+    people = set(pairs) | {a.receiver_id for a in pairs.values()} | {r.backup_id for r in rescues.values()}
+    users = {u.id: u for u in db.scalars(select(User).where(User.id.in_(list(people)))).all()}
     out: list[RevealPair] = []
     if not pairs:
         return out
@@ -634,11 +666,16 @@ def reveal(ctx: GroupCtx = Depends(group_ctx)):
         order.append(pairs[cur])
         cur = pairs[cur].receiver_id
     for a in order:
+        rescue = rescues.get(a.id)
+        if rescue is None and (a.orphaned or a.abandoned_at):
+            continue  # nobody gave this gift; never show the Santa who did not make it
         shot = db.scalars(select(GiftScore).where(GiftScore.assignment_id == a.id, GiftScore.keep_for_reveal.is_(True),
                                                   GiftScore.photo_key.is_not(None))
                           .order_by(GiftScore.created_at.desc())).first()
-        gu, ru = users[a.giver_id], users[a.receiver_id]
-        out.append(RevealPair(
+        gu, ru = users[rescue.backup_id if rescue else a.giver_id], users[a.receiver_id]
+        if rescue:
+            shot = None  # the photo, if any, was the old Santa's
+        out.append(RevealPair(backup=rescue is not None,
             giver=PersonOut(user_id=gu.id, name=gu.name, avatar_url=gu.avatar_url),
             receiver=PersonOut(user_id=ru.id, name=ru.name, avatar_url=ru.avatar_url),
             photo_url=f"/groups/{g.id}/photos/{shot.id}" if shot else None,

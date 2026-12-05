@@ -15,6 +15,7 @@ from ..deps import GroupCtx, group_ctx
 from ..models import Assignment, GiftScore, Group, User, WishlistItem
 from ..security import current_user, sha256
 from ..services import group_link
+from .pairs import my_rescue
 
 router = APIRouter(tags=["santa"])
 
@@ -54,15 +55,15 @@ def checklist(ctx: GroupCtx = Depends(group_ctx)):
 
 
 @router.post("/groups/{group_id}/status/wrapped", status_code=204)
-def mark_wrapped(ctx: GroupCtx = Depends(group_ctx)):
-    a = ctx.as_giver()
-    a.wrapped_at = a.wrapped_at or utcnow()
+def mark_wrapped(rescue_id: str | None = None, ctx: GroupCtx = Depends(group_ctx)):
+    target = my_rescue(ctx, rescue_id) if rescue_id else ctx.as_giver()  # N14: a backup marks its rescue
+    target.wrapped_at = target.wrapped_at or utcnow()
     ctx.db.commit()
 
 
 @router.delete("/groups/{group_id}/status/wrapped", status_code=204)
-def unmark_wrapped(ctx: GroupCtx = Depends(group_ctx)):
-    ctx.as_giver().wrapped_at = None
+def unmark_wrapped(rescue_id: str | None = None, ctx: GroupCtx = Depends(group_ctx)):
+    (my_rescue(ctx, rescue_id) if rescue_id else ctx.as_giver()).wrapped_at = None
     ctx.db.commit()
 
 

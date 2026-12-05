@@ -13,6 +13,7 @@ import { Insights } from '../../components/Insights'
 import { GroupCollabs } from '../../components/Collabs'
 import { MyDelivery } from '../../components/Delivery'
 import { tr } from '../../lib/i18n'
+import { LeaveButton, MyRescues, PlayOptions, SitOutCard } from '../../components/Care'
 
 export default function Overview() {
   const { group: g, refetch } = useGroup()
@@ -22,6 +23,7 @@ export default function Overview() {
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
   const drawn = g.status !== 'open'
+  const playing = drawn && !g.my_sitting_out
   const progress = useQuery({
     queryKey: ['progress', g.id],
     queryFn: () => api<Progress>(`/groups/${g.id}/progress`),
@@ -83,8 +85,10 @@ export default function Overview() {
         <div className="note">{tr('С прошлогодними запретами жеребьевка была невозможна, поэтому некоторые пары могли повториться.')}</div>
       )}
       {g.is_organizer && <Insights groupId={g.id} />}
+      {g.my_sitting_out ? <SitOutCard g={g} /> : <PlayOptions g={g} />}
+      {g.status === 'drawn' && !g.my_sitting_out && <MyRescues groupId={g.id} />}
 
-      {drawn && (
+      {playing && (
         <div className="card stack">
           <h3 style={{ margin: 0 }}>{tr('Ваш статус')}</h3>
           <Link className="btn primary block" to="recipient">{tr('Кому я дарю')}</Link>
@@ -131,8 +135,8 @@ export default function Overview() {
         <Link className="btn primary block" to="reveal" style={{ marginBottom: 12 }}>{tr('Посмотреть, кто кому дарил')}</Link>
       )}
 
-      {drawn && <GroupCollabs groupId={g.id} budgetMax={g.budget_max} />}
-      {drawn && <MyDelivery groupId={g.id} />}
+      {playing && <GroupCollabs groupId={g.id} budgetMax={g.budget_max} />}
+      {playing && <MyDelivery groupId={g.id} />}
 
       {drawn && g.is_organizer && (
         <button
@@ -180,23 +184,12 @@ export default function Overview() {
       )}
       <ErrorText error={error} />
 
-      {!drawn && !g.is_organizer && (
-        <button
-          className="btn ghost block"
-          disabled={busy}
-          onClick={() => {
-            if (confirm(tr('Выйти из группы? Ваш вишлист в ней удалится.')))
-              act(async () => {
-                await api(`/groups/${g.id}/leave`, { method: 'POST' })
-                navigate('/', { replace: true })
-              })
-          }}
-        >
-          {tr('Выйти из группы')}
-        </button>
-      )}
+      <LeaveButton g={g} />
 
       <div className="section-title">{tr('Участники ({n})', { n: g.members_count })}</div>
+      {g.is_organizer && !!g.sitting_out_count && (
+        <p className="small muted" style={{ marginTop: -4 }}>{tr('Пропускают этот год: {n}', { n: g.sitting_out_count })}</p>
+      )}
       <div className="card list">
         {g.members.map((m) => (
           <div className="list-item" key={m.user_id}>

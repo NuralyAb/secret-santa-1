@@ -8,10 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
-from .. import notify
+from .. import care, notify
 from ..db import aware, utcnow
 from ..deps import GroupCtx, group_ctx
-from ..models import Assignment, Exclusion, GiftProfile, Group, Membership, User, WishlistItem
+from ..models import Assignment, DeliveryAddress, Exclusion, GiftProfile, Group, Membership, User, WishlistItem, WishlistMeta
 from ..services import group_link, members_of
 from .groups import GroupDetail, _detail, new_invite_code
 
@@ -68,27 +68,34 @@ class InsightsOut(BaseModel):
     not_bought: int | None
     not_received: int | None
     hints: list[Hint]
+    # N14-N16: counts only, never names or pairs (constitution 1.4)
+    at_risk: int | None = None
+    backup_ready: int = 0
+    reassigned: int = 0
+    sitting_out: int = 0
 
 
 @router.get("/groups/{group_id}/insights", response_model=InsightsOut)
 def insights(ctx: GroupCtx = Depends(group_ctx)):
     ctx.require_organizer()
     db, g = ctx.db, ctx.group
-    rows = members_of(db, g.id)
+    everyone = members_of(db, g.id)
+    rows = care.playing(db, g.id)  # N16: those who skip the year get no hints or nudges
     with_items = set(db.scalars(select(WishlistItem.user_id).where(WishlistItem.group_id == g.id)).all())
     with_profile = set(db.scalars(select(GiftProfile.user_id).where(
         GiftProfile.user_id.in_([u.id for _, u in rows]))).all())
-    no_wl = [Person(user_id=u.id, name=u.name) for _, u in rows if u.id not in with_items and not u.deleted_at]
-    no_pr = [Person(user_id=u.id, name=u.name) for _, u in rows if u.id not in with_profile and not u.deleted_at]
-    not_bought = not_received = None
+    no_wl = [Person(user_id=u.id, name=u.name) for _, u in rows if u.id not in with_items]
+    no_pr = [Person(user_id=u.id, name=u.name) for _, u in rows if u.id not in with_profile]
+    not_bought = not_received = risk = None
     hints: list[Hint] = []
     if g.status != "open":
-        total = db.scalar(select(func.count()).select_from(Assignment).where(Assignment.group_id == g.id))
-        bought = db.scalar(select(func.count()).select_from(Assignment).where(
-            Assignment.group_id == g.id, Assignment.bought_at.is_not(None)))
-        received = db.scalar(select(func.count()).select_from(Assignment).where(
-            Assignment.group_id == g.id, Assignment.received_at.is_not(None)))
+        total, bought, received = care.progress_counts(db, g)
         not_bought, not_received = total - bought, total - received
+        if g.status == "drawn":
+            risk = len(care.at_risk(db, g))
+            if risk:
+                hints.append(Hint(kind="rescue", count=risk, action="rescue",
+                                  text=f"Подарков под угрозой: {risk}"))
         if not_bought:
             hints.append(Hint(kind="bought", count=not_bought, action="bought",
                               text=f"{not_bought} из {total} еще не купили подарок"))
@@ -105,7 +112,9 @@ def insights(ctx: GroupCtx = Depends(group_ctx)):
         hints.append(Hint(kind="members", count=3 - len(rows), action="invite",
                           text=f"Пригласите еще {3 - len(rows)}, чтобы провести жеребьевку"))
     return InsightsOut(no_wishlist=no_wl, no_profile=no_pr, not_bought=not_bought, not_received=not_received,
-                       hints=hints)
+                       hints=hints, at_risk=risk, backup_ready=len(care.backups(db, g)),
+                       reassigned=g.reassigned_count or 0,
+                       sitting_out=sum(1 for m, u in everyone if m.sitting_out and not u.deleted_at))
 
 
 class NudgeIn(BaseModel):
@@ -124,9 +133,7 @@ def nudge(body: NudgeIn, ctx: GroupCtx = Depends(group_ctx)):
     if body.kind == "bought":
         if g.status == "open":
             raise HTTPException(409, "Жеребьевка еще не проведена")
-        ids = db.scalars(select(Assignment.giver_id).where(Assignment.group_id == g.id,
-                                                           Assignment.bought_at.is_(None))).all()
-        targets = [db.get(User, i) for i in ids]
+        targets = [db.get(User, i) for i in care.unbought_givers(db, g)]
     else:
         info = insights(ctx)
         people = info.no_wishlist if body.kind == "wishlist" else info.no_profile
@@ -201,15 +208,20 @@ def repeat(body: RepeatIn, ctx: GroupCtx = Depends(group_ctx)):
 
 @router.post("/groups/{group_id}/leave", status_code=204)
 def leave(ctx: GroupCtx = Depends(group_ctx)):
-    if ctx.is_organizer:
-        raise HTTPException(422, "Организатор не может выйти. Передайте группу или удалите участников.")
-    if ctx.group.status != "open":
-        raise HTTPException(409, "После жеребьевки выйти нельзя")
+    """N8 before the draw; N15 after it, until gift day, with the pairs mended."""
     db = ctx.db
+    if ctx.is_organizer:
+        raise HTTPException(409, "Организатор не может выйти. Передайте группу или удалите участников.")
+    if ctx.group.status != "open":
+        g = db.execute(select(Group).where(Group.id == ctx.group.id).with_for_update()).scalar_one()
+        care.check_leave(db, g, ctx.user)
+        care.leave_after_draw(db, g, ctx.user)
     from sqlalchemy import delete
 
-    db.execute(delete(Exclusion).where(Exclusion.group_id == ctx.group.id,
-                                       (Exclusion.user_a == ctx.user.id) | (Exclusion.user_b == ctx.user.id)))
-    db.execute(delete(WishlistItem).where(WishlistItem.group_id == ctx.group.id, WishlistItem.user_id == ctx.user.id))
+    gid, uid = ctx.group.id, ctx.user.id
+    db.execute(delete(Exclusion).where(Exclusion.group_id == gid, (Exclusion.user_a == uid) | (Exclusion.user_b == uid)))
+    db.execute(delete(WishlistItem).where(WishlistItem.group_id == gid, WishlistItem.user_id == uid))
+    db.execute(delete(WishlistMeta).where(WishlistMeta.group_id == gid, WishlistMeta.user_id == uid))
+    db.execute(delete(DeliveryAddress).where(DeliveryAddress.group_id == gid, DeliveryAddress.user_id == uid))
     db.delete(ctx.membership)
     db.commit()
