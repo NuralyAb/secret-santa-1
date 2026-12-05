@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Browser, Page } from '@playwright/test'
-import { track } from './fixtures'
+import { closeAfterTest, track } from './fixtures'
 
 export const API = 'http://localhost:8010'
 
@@ -31,7 +31,8 @@ export async function signUp(name: string): Promise<User> {
 
 export type Group = { id: string; code: string }
 
-export async function createGroup(org: User, title = 'E2E группа'): Promise<Group> {
+/** By default the draw is in 3 days and the gift in 14; pass offsets in ms for a group that reaches gift day during the test. */
+export async function createGroup(org: User, title = 'E2E группа', at = { draw: 3 * 864e5, gift: 14 * 864e5 }): Promise<Group> {
   const now = Date.now()
   const g = await call<{ id: string; invite: { code: string } }>('/groups', {
     token: org.token,
@@ -40,8 +41,8 @@ export async function createGroup(org: User, title = 'E2E группа'): Promis
       budget_min: 5000,
       budget_max: 10000,
       currency: 'KZT',
-      draw_at: new Date(now + 3 * 864e5).toISOString(),
-      gift_at: new Date(now + 14 * 864e5).toISOString(),
+      draw_at: new Date(now + at.draw).toISOString(),
+      gift_at: new Date(now + at.gift).toISOString(),
     },
   })
   return { id: g.id, code: g.invite.code }
@@ -58,6 +59,7 @@ export const recipientOf = async (u: User, g: Group) =>
 /** A page signed in as this user: the token goes where the web app keeps it, before any script runs. */
 export async function pageAs(browser: Browser, u: User): Promise<Page> {
   const ctx = await browser.newContext()
+  closeAfterTest(ctx)
   await ctx.addInitScript((t) => {
     localStorage.setItem('sm_token', t)
     localStorage.setItem('sm_lang', 'ru')
