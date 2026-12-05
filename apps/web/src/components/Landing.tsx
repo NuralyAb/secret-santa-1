@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { tr } from '../lib/i18n'
 import { LangSwitch } from './LangSwitch'
@@ -29,19 +29,18 @@ function Garland() {
   )
 }
 
+// generated once per page load, outside render, so re-renders never reshuffle the snow
+const FLAKES = Array.from({ length: 26 }, () => ({
+  left: Math.random() * 100,
+  size: 2 + Math.random() * 4,
+  dur: 7 + Math.random() * 8,
+  delay: -Math.random() * 15,
+  drift: (Math.random() - 0.5) * 60,
+  o: 0.35 + Math.random() * 0.55,
+}))
+
 function HeroSnow() {
-  const flakes = useMemo(
-    () =>
-      Array.from({ length: 26 }, () => ({
-        left: Math.random() * 100,
-        size: 2 + Math.random() * 4,
-        dur: 7 + Math.random() * 8,
-        delay: -Math.random() * 15,
-        drift: (Math.random() - 0.5) * 60,
-        o: 0.35 + Math.random() * 0.55,
-      })),
-    [],
-  )
+  const flakes = FLAKES
   return (
     <div className="hero-snow" aria-hidden="true">
       {flakes.map((f, i) => (
