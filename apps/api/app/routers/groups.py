@@ -357,3 +357,20 @@ def progress(ctx: GroupCtx = Depends(group_ctx)):
 
     total, bought, received = care.progress_counts(ctx.db, ctx.group)  # N14: rescued pairs use backup marks
     return ProgressOut(total=total, bought=bought, received=received)
+
+
+class TreeOut(BaseModel):
+    status: str
+    total: int
+    bought: int  # bought or wrapped
+    wrapped: int
+    received: int
+
+
+@router.get("/groups/{group_id}/tree", response_model=TreeOut)
+def tree(ctx: GroupCtx = Depends(group_ctx)):
+    """N20: the living tree. Any member; counts only, never whose Santa lit what."""
+    from app.services import care
+
+    total, bought, wrapped, received = care.tree_counts(ctx.db, ctx.group)
+    return TreeOut(status=ctx.group.status, total=total, bought=bought, wrapped=wrapped, received=received)

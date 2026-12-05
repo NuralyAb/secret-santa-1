@@ -131,6 +131,9 @@ export type GiftScore = {
 
 export type Progress = { total: number; bought: number; received: number }
 
+/** N20 living tree: counts only, for every member. */
+export type TreeState = { status: 'open' | 'drawn' | 'revealed'; total: number; bought: number; wrapped: number; received: number }
+
 export type GiftProfile = ProfileCard & { answers: Record<string, unknown>; visible_to_santa: boolean }
 
 export type Question = {

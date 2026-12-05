@@ -932,6 +932,49 @@
         }
       }
     },
+    "/groups/{group_id}/tree": {
+      "get": {
+        "tags": [
+          "groups"
+        ],
+        "summary": "Tree",
+        "description": "N20: the living tree. Any member; counts only, never whose Santa lit what.",
+        "operationId": "tree_groups__group_id__tree_get",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/groups/{group_id}/wishlist": {
       "get": {
         "tags": [
@@ -6941,6 +6984,39 @@
           "is_new"
         ],
         "title": "TokenOut"
+      },
+      "TreeOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "bought": {
+            "type": "integer",
+            "title": "Bought"
+          },
+          "wrapped": {
+            "type": "integer",
+            "title": "Wrapped"
+          },
+          "received": {
+            "type": "integer",
+            "title": "Received"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "total",
+          "bought",
+          "wrapped",
+          "received"
+        ],
+        "title": "TreeOut"
       },
       "ValidationError": {
         "properties": {

@@ -17,6 +17,7 @@ import { LeaveButton, MyRescues, PlayOptions, SitOutCard } from '../../features/
 import { GiftRatingCard } from '../../features/rating/Rating'
 import { AnonymityLink } from '../../components/AnonymityLink'
 import { GiftOpen } from '../../features/celebrate/GiftOpen'
+import { GroupTree } from '../../features/tree/GroupTree'
 import { useAuth } from '../../lib/auth'
 
 export default function Overview() {
@@ -44,6 +45,7 @@ export default function Overview() {
       refetch()
       qc.invalidateQueries({ queryKey: ['groups'] })
       qc.invalidateQueries({ queryKey: ['progress', g.id] })
+      qc.invalidateQueries({ queryKey: ['tree', g.id] })
       qc.invalidateQueries({ queryKey: ['rating', g.id] })
     } catch (e) {
       haptic('error')
@@ -85,6 +87,7 @@ export default function Overview() {
           <div className="row"><IconConfetti size={18} /> {tr('Вручение:')} {dateTime(g.gift_at)}</div>
         </div>
       </div>
+      <GroupTree groupId={g.id} />
       <AnonymityLink />
 
       {g.draw_error && g.is_organizer && !drawn && <div className="note bad">{g.draw_error}</div>}

@@ -81,6 +81,30 @@ def progress_counts(db: Session, g: Group) -> tuple[int, int, int]:
     return len(rows), bought, received
 
 
+def tree_counts(db: Session, g: Group) -> tuple[int, int, int, int]:
+    """N20 living tree: (total, bought, wrapped, received). Counts only, like progress_counts.
+
+    Before the draw every playing member is an ornament. After it a pair is one ornament,
+    lit once bought or wrapped, glowing once wrapped; a rescued pair uses the backup's marks.
+    """
+    if g.status == "open":
+        return len(playing(db, g.id)), 0, 0, 0
+    rows = pairs_of(db, g)
+    rescues = rescues_by_pair(db, g)
+    bought = wrapped = 0
+    for a in rows:
+        r = rescues.get(a.id)
+        mark = r if r else (None if a.orphaned else a)
+        if mark is None:
+            continue
+        if mark.wrapped_at is not None:
+            wrapped += 1
+        if mark.bought_at is not None or mark.wrapped_at is not None:
+            bought += 1
+    received = sum(1 for a in rows if a.received_at is not None)
+    return len(rows), bought, wrapped, received
+
+
 def unbought_givers(db: Session, g: Group) -> list[str]:
     """N6 nudge "bought": whoever is actually on the hook now (Santa or backup)."""
     rescues = rescues_by_pair(db, g)

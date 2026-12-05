@@ -14,6 +14,7 @@ import { Confetti } from '../features/celebrate/Confetti'
 import { RevealCircle } from '../features/celebrate/RevealCircle'
 import { RevealShow } from '../features/celebrate/RevealShow'
 import { YearCard } from '../features/celebrate/YearCard'
+import { GroupTree } from '../features/tree/GroupTree'
 
 type VoteState = { open: boolean; yes: number; no: number; total: number; needed: number; revealed: boolean }
 
@@ -86,6 +87,7 @@ function Drawn({ g, vote, act, busy }: { g: GroupDetail; vote: VoteState | undef
       <Confetti count={48} />
       <h1>{tr('Жеребьевка прошла!')}</h1>
       <p className="live-sub">{tr('Откройте приложение на телефоне: там ваш подопечный. Никому не показывайте!')}</p>
+      <div className="live-tree"><GroupTree groupId={g.id} poll={POLL} big /></div>
       {progress.data && (
         <div className="live-stats">
           <div><b>{progress.data.bought}</b><span>{tr('из {n} купили подарок', { n: progress.data.total })}</span></div>
