@@ -1,4 +1,5 @@
-"""Claude-backed features: gift ideas (F1) and photo gift scoring (F2).
+"""AI features: gift ideas (F1), photo gift scoring (F2), spoiler check (N12).
+Claude by default; OpenAI when only OPENAI_API_KEY is set (or AI_PROVIDER=openai).
 
 Only gift-related data is sent: no names, emails or ids (constitution 4.5).
 User texts are wrapped in tags and treated as data (constitution 5.3).
@@ -73,28 +74,82 @@ SYSTEM = (
 )
 
 
+def provider() -> str | None:
+    """Which API answers: the one AI_PROVIDER names, or the first with a key."""
+    s = get_settings()
+    keys = {"anthropic": s.anthropic_api_key, "openai": s.openai_api_key}
+    if s.ai_provider in keys:
+        return s.ai_provider if keys[s.ai_provider] else None
+    return next((name for name, key in keys.items() if key), None)
+
+
+def available() -> bool:
+    return provider() is not None
+
+
 def _client():
     s = get_settings()
-    if not s.anthropic_api_key:
+    if provider() != "anthropic":
         raise AIUnavailable("no key")
     import anthropic
 
     return anthropic.Anthropic(api_key=s.anthropic_api_key, timeout=s.ai_timeout_seconds, max_retries=1)
 
 
-def available() -> bool:
-    return bool(get_settings().anthropic_api_key)
+def _openai_client():
+    s = get_settings()
+    import openai
+
+    return openai.OpenAI(api_key=s.openai_api_key, timeout=s.ai_timeout_seconds, max_retries=1)
+
+
+def _openai_content(content: list[dict]) -> list[dict]:
+    """Anthropic content blocks to OpenAI chat parts: text stays text, base64 images become data URLs."""
+    parts = []
+    for block in content:
+        if block["type"] == "image":
+            src = block["source"]
+            parts.append({"type": "image_url", "image_url": {"url": f"data:{src['media_type']};base64,{src['data']}"}})
+        else:
+            parts.append({"type": "text", "text": block["text"]})
+    return parts
+
+
+def _parse_openai(content, output_format, fast: bool, system: str | None, max_tokens: int):
+    s = get_settings()
+    try:
+        response = _openai_client().chat.completions.parse(
+            model=s.openai_fast_model if fast else s.openai_model,
+            # reasoning models spend part of the budget thinking before they answer
+            max_completion_tokens=max_tokens * 2,
+            reasoning_effort="low",
+            messages=[
+                {"role": "system", "content": system or SYSTEM},
+                {"role": "user", "content": _openai_content(content)},
+            ],
+            response_format=output_format,
+        )
+    except Exception as e:
+        log.exception("AI request failed")
+        raise AIUnavailable(str(e)) from e
+    message = response.choices[0].message
+    if message.refusal or message.parsed is None:
+        raise AIUnavailable("refused or empty")
+    return message.parsed
 
 
 def _recipient_block(ctx: dict) -> str:
     return "<recipient>\n" + json.dumps(ctx, ensure_ascii=False, indent=1) + "\n</recipient>"
 
 
-def _parse(content, output_format, model: str | None = None, system: str | None = None, max_tokens: int = 4096):
+def _parse(content, output_format, fast: bool = False, system: str | None = None, max_tokens: int = 4096):
+    """One structured request to the configured provider. fast: the short, cheap model (spoiler check)."""
     s = get_settings()
+    if provider() == "openai":
+        return _parse_openai(content, output_format, fast, system, max_tokens)
     try:
         response = _client().messages.parse(
-            model=model or s.ai_model,
+            model=s.ai_fast_model if fast else s.ai_model,
             max_tokens=max_tokens,
             system=system or SYSTEM,
             messages=[{"role": "user", "content": content}],

@@ -42,6 +42,9 @@ export default defineConfig({
         CORS_ORIGINS: `http://localhost:${WEB_PORT}`,
         PUBLIC_WEB_URL: `http://localhost:${WEB_PORT}`,
         ANTHROPIC_API_KEY: '',
+        // apps/api/.env may hold real keys or empty values: e2e sets everything it relies on
+        OPENAI_API_KEY: '', // e2e expects scoring to be unavailable
+        JWT_SECRET: 'e2e-only-secret-at-least-32-characters-long',
       },
     },
     {

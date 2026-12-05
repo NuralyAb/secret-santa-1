@@ -8,6 +8,8 @@ os.environ.update(
     DEV_LOGIN="true",
     TELEGRAM_BOT_TOKEN="123456:TEST-TOKEN",
     ANTHROPIC_API_KEY="",
+    OPENAI_API_KEY="",  # a developer's apps/api/.env may hold a real key: tests never call a model
+    AI_PROVIDER="auto",
     UPLOAD_DIR=tempfile.mkdtemp(),
     JWT_SECRET="test-secret",
 )

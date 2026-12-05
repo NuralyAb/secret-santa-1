@@ -12,7 +12,6 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.integrations import ai
-from app.core.config import get_settings
 from app.models import User
 
 Risk = Literal["none", "low", "high"]
@@ -95,7 +94,7 @@ def check(text: str, santa: User) -> SpoilerCheck:
     masked = _mask(text, _name_parts(santa))
     try:
         out: _AIOut = ai._parse([{"type": "text", "text": f"<draft>\n{masked}\n</draft>"}], _AIOut,
-                                model=get_settings().ai_fast_model, system=SYSTEM, max_tokens=400)
+                                fast=True, system=SYSTEM, max_tokens=400)
     except ai.AIUnavailable:
         return local
     return SpoilerCheck(risk=out.risk, reasons=out.reasons[:3], suggestion=out.suggestion)

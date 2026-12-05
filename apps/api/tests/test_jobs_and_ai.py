@@ -381,3 +381,79 @@ def test_lifespan_starts_and_stops_the_scheduler(monkeypatch):
     with TestClient(app):
         assert events == ["start"]
     assert events == ["start", "stop"]
+
+
+# ---------- OpenAI provider ----------
+
+class _FakeOpenAI:
+    """chat.completions.parse with a canned message, records what was sent."""
+
+    def __init__(self, message=None, error=None):
+        self.message, self.error, self.sent = message, error, None
+        self.chat = SimpleNamespace(completions=self)
+
+    def parse(self, **kw):
+        self.sent = kw
+        if self.error:
+            raise self.error
+        return SimpleNamespace(choices=[SimpleNamespace(message=self.message)])
+
+
+def test_provider_follows_keys_and_setting(monkeypatch):
+    s = get_settings()
+    monkeypatch.setattr(s, "ai_provider", "auto")
+    monkeypatch.setattr(s, "anthropic_api_key", "")
+    monkeypatch.setattr(s, "openai_api_key", "")
+    assert ai.provider() is None and ai.available() is False
+    monkeypatch.setattr(s, "openai_api_key", "sk-openai")
+    assert ai.provider() == "openai"
+    monkeypatch.setattr(s, "anthropic_api_key", "sk-ant")
+    assert ai.provider() == "anthropic"  # Claude first when both are set
+    monkeypatch.setattr(s, "ai_provider", "openai")
+    assert ai.provider() == "openai"
+    monkeypatch.setattr(s, "openai_api_key", "")
+    assert ai.provider() is None  # the named provider has no key: no silent fallback
+    with pytest.raises(ai.AIUnavailable):
+        ai._client()
+    monkeypatch.setattr(s, "openai_api_key", "sk-openai")
+    assert ai._openai_client() is not None
+
+
+def test_openai_gets_images_as_data_urls(monkeypatch):
+    s = get_settings()
+    monkeypatch.setattr(s, "ai_provider", "openai")
+    monkeypatch.setattr(s, "openai_api_key", "sk-openai")
+    fake = _FakeOpenAI(SimpleNamespace(refusal=None, parsed=_assessment()))
+    monkeypatch.setattr(ai, "_openai_client", lambda: fake)
+    out = ai.assess_gift([b"img1"], {"budget": "5000-10000"}, "ru")
+    assert out.detected_item == "Набор чая"
+    assert fake.sent["model"] == s.openai_model
+    assert fake.sent["response_format"] is ai.GiftAssessment
+    system, user = fake.sent["messages"]
+    assert system["role"] == "system" and "<recipient>" in system["content"]
+    assert user["content"][0] == {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,aW1nMQ=="}}
+    assert user["content"][1]["type"] == "text" and "<lang>ru</lang>" in user["content"][1]["text"]
+
+
+def test_openai_fast_model_for_spoiler_check(monkeypatch):
+    s = get_settings()
+    monkeypatch.setattr(s, "ai_provider", "openai")
+    monkeypatch.setattr(s, "openai_api_key", "sk-openai")
+    fake = _FakeOpenAI(SimpleNamespace(refusal=None, parsed=ai.IdeasOut(ideas=[])))
+    monkeypatch.setattr(ai, "_openai_client", lambda: fake)
+    ai._parse([{"type": "text", "text": "x"}], ai.IdeasOut, fast=True)
+    assert fake.sent["model"] == s.openai_fast_model
+
+
+@pytest.mark.parametrize("fake", [
+    _FakeOpenAI(SimpleNamespace(refusal="no", parsed=None)),
+    _FakeOpenAI(SimpleNamespace(refusal=None, parsed=None)),
+    _FakeOpenAI(error=RuntimeError("network")),
+])
+def test_openai_failures_become_ai_unavailable(monkeypatch, fake):
+    s = get_settings()
+    monkeypatch.setattr(s, "ai_provider", "openai")
+    monkeypatch.setattr(s, "openai_api_key", "sk-openai")
+    monkeypatch.setattr(ai, "_openai_client", lambda: fake)
+    with pytest.raises(ai.AIUnavailable):
+        ai.generate_ideas({}, 1, 2, "KZT", "ru")

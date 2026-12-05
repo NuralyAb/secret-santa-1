@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     ai_model: str = "claude-opus-5-5"
     ai_timeout_seconds: float = 20.0
     ai_fast_model: str = "claude-haiku-5-5"  # anti-spoiler: short, cheap checks
+    # auto: Claude when ANTHROPIC_API_KEY is set, else OpenAI when OPENAI_API_KEY is set
+    ai_provider: str = "auto"  # auto | anthropic | openai
+    openai_api_key: str = ""
+    openai_model: str = "gpt-5.4-mini"
+    openai_fast_model: str = "gpt-5.4-nano"
 
     delivery_key: str = ""  # Fernet key; empty means derived from jwt_secret (dev only)
     delivery_provider: str = "mock"
