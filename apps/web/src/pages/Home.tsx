@@ -10,6 +10,7 @@ import { ErrorText, Spinner, TopBar } from '../components/ui'
 import { tr } from '../lib/i18n'
 import Landing from '../components/Landing'
 import { ThemeToggle } from '../components/ThemeSwitch'
+import { Logo } from '../components/Logo'
 
 function nextStep(g: GroupSummary): string {
   if (g.status === 'revealed') return tr('Посмотрите, кто кому дарил')
@@ -30,7 +31,7 @@ function Groups() {
   return (
     <>
       <TopBar
-        title="SantaMatch"
+        title={<Logo />}
         right={
           <>
             <ThemeToggle />

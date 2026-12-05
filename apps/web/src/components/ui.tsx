@@ -4,7 +4,7 @@ import { IconChevronLeft } from '@tabler/icons-react'
 import { API_URL } from '../lib/api'
 import { tr } from '../lib/i18n'
 
-export function TopBar({ title, back, right }: { title: string; back?: string | true; right?: ReactNode }) {
+export function TopBar({ title, back, right }: { title: ReactNode; back?: string | true; right?: ReactNode }) {
   const navigate = useNavigate()
   return (
     <header className="topbar">

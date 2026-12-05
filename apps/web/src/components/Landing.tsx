@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { tr } from '../lib/i18n'
 import { LangSwitch } from './LangSwitch'
 import { ThemeToggle } from './ThemeSwitch'
+import { Logo } from './Logo'
 
 /** Spec 009 (landing): one festive first screen instead of two plain cards.
  *  Every animation is decorative, aria-hidden, and stops under prefers-reduced-motion. */
@@ -182,7 +183,7 @@ export default function Landing() {
         <Garland />
         <HeroSnow />
         <div className="l-top">
-          <span className="l-brand">SantaMatch</span>
+          <Logo dark size={34} />
           <div className="row" style={{ gap: 6 }}>
             <ThemeToggle className="icon-btn on-dark" />
             <LangSwitch dark />

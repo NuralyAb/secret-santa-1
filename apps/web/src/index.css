@@ -348,7 +348,19 @@ details.card > summary::-webkit-details-marker { display: none; }
     radial-gradient(120% 90% at 100% 0%, #a3284f 0%, #6e1532 45%, #2e0915 100%);
 }
 .l-top { position: relative; z-index: 2; align-self: stretch; display: flex; align-items: center; justify-content: space-between; margin-top: 18px; }
-.l-brand { font-weight: 800; letter-spacing: 0.02em; font-size: 17px; }
+/* ---------- logo ---------- */
+.logo {
+  --lg-hat: var(--red); --lg-fur: #c99a3e; --lg-mask: var(--ink); --lg-accent: var(--red);
+  display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; line-height: 1;
+}
+:root[data-theme='dark'] .logo { --lg-fur: var(--gold); }
+.logo.on-dark { --lg-hat: #fff5f0; --lg-fur: #f0c674; --lg-mask: #fff5f0; --lg-accent: #f0c674; color: #fff5f0; }
+.logo-mark { flex: none; overflow: visible; }
+.logo-hat { transform-origin: 23px 26px; transform-box: view-box; transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.logo:hover .logo-hat { transform: rotate(-8deg) translateY(-1.5px); }
+.logo-word { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.logo-word b { font-weight: 800; color: var(--lg-accent); }
+@media (prefers-reduced-motion: reduce) { .logo-hat { transition: none; } }
 .l-title { position: relative; z-index: 2; margin: 4px 0 10px; font-size: clamp(30px, 8.4vw, 40px); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
 .l-sub { position: relative; z-index: 2; margin: 0 0 20px; max-width: 34ch; color: rgb(255 245 240 / 0.82); }
 .l-cta { position: relative; z-index: 2; display: grid; gap: 10px; width: 100%; margin-top: auto; padding-top: 22px; }
