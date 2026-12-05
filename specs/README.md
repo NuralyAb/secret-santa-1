@@ -31,6 +31,9 @@
 | N11 | [025-hidden-delivery](025-hidden-delivery/spec.md) | P3 |
 | N12 | [026-anti-spoiler](026-anti-spoiler/spec.md) | P3 |
 | N13 | [027-qr-handover](027-qr-handover/spec.md) | P3 |
+| N14 | [028-backup-santa](028-backup-santa/spec.md) | P1 |
+| N15 | [029-leave-after-draw](029-leave-after-draw/spec.md) | P2 |
+| N16 | [030-sit-out](030-sit-out/spec.md) | P2 |
 
 Общие правила: [constitution.md](constitution.md). Задачи: [tasks.md](tasks.md). Контракт API: `contracts/openapi.json` (генерируется из FastAPI, команда в README корня).
 
