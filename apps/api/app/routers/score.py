@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.integrations import ai
+from app.services import achievements
 from app.services.budget import budget_subscore
 from app.core.config import get_settings
 from app.core.db import aware, utcnow
@@ -136,6 +137,8 @@ async def gift_score(
     row = GiftScore(assignment_id=a.id, score=total.score, level=total.level, breakdown=breakdown,
                     photo_key=photo_key, keep_for_reveal=keep_for_reveal)
     ctx.db.add(row)
+    if row.level == "bullseye":
+        achievements.award(ctx.db, ctx.user.id, "bullseye", g)  # N17: seen only by this Santa before the reveal
     ctx.db.commit()
     return _score_out(row)
 

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import aware, utcnow
 from app.models import (
+    Achievement,
     Assignment,
     BestVote,
     DeliveryAddress,
@@ -77,6 +78,7 @@ def delete_account(db: Session, user: User) -> None:
     db.execute(delete(GiftProfile).where(GiftProfile.user_id == user.id))
     db.execute(delete(DeliveryAddress).where(DeliveryAddress.user_id == user.id))
     db.execute(delete(Reaction).where(Reaction.user_id == user.id))
+    db.execute(delete(Achievement).where(Achievement.user_id == user.id))
     db.execute(delete(BestVote).where(BestVote.voter_id == user.id))
     db.execute(delete(Pledge).where(Pledge.user_id == user.id))
     db.execute(delete(EmailLogin).where(EmailLogin.email == (user.email or "")))

@@ -23,6 +23,7 @@ from app.models import (
 )
 from app.services.groups import group_link, members_of
 from app.routers.groups import GroupDetail, _detail, new_invite_code
+from app.routers.ratings import rated_count
 
 router = APIRouter(tags=["organizer"])
 
@@ -82,6 +83,7 @@ class InsightsOut(BaseModel):
     backup_ready: int = 0
     reassigned: int = 0
     sitting_out: int = 0
+    rated: int = 0  # N18: how many receivers rated their gift, no stars or averages
 
 
 @router.get("/groups/{group_id}/insights", response_model=InsightsOut)
@@ -123,7 +125,8 @@ def insights(ctx: GroupCtx = Depends(group_ctx)):
     return InsightsOut(no_wishlist=no_wl, no_profile=no_pr, not_bought=not_bought, not_received=not_received,
                        hints=hints, at_risk=risk, backup_ready=len(care.backups(db, g)),
                        reassigned=g.reassigned_count or 0,
-                       sitting_out=sum(1 for m, u in everyone if m.sitting_out and not u.deleted_at))
+                       sitting_out=sum(1 for m, u in everyone if m.sitting_out and not u.deleted_at),
+                       rated=rated_count(db, g) if g.status != "open" else 0)
 
 
 class NudgeIn(BaseModel):

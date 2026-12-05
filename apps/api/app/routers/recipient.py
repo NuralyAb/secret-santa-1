@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.integrations import ai
+from app.services import achievements
 from app.services import profile as gp
 from app.services.catalog import fallback_ideas
 from app.core.db import utcnow
@@ -119,6 +120,7 @@ def mark_bought(rescue_id: str | None = None, ctx: GroupCtx = Depends(group_ctx)
         a.bought_at = a.bought_at or utcnow()
         if not a.rescued_at:
             a.abandoned_at = None
+    achievements.on_bought(ctx.db, ctx.group, ctx.user.id, rescue=bool(rescue_id))
     ctx.db.commit()
 
 

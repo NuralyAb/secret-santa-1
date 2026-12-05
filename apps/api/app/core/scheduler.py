@@ -7,6 +7,8 @@ import logging
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
+from app.routers.ratings import notify_help_due
+from app.services.achievements import award_due
 from app.services.care import alert_at_risk
 from app.core.db import SessionLocal
 from app.services.jobs import (
@@ -39,6 +41,8 @@ def start() -> BackgroundScheduler:
     sched.add_job(_run, "interval", hours=6, args=[purge_delivery_addresses], id="addresses")
     sched.add_job(_run, "interval", minutes=1, args=[advance_deliveries], id="deliveries")
     sched.add_job(_run, "interval", hours=1, args=[alert_at_risk], id="at_risk")  # N14, one note a day
+    sched.add_job(_run, "interval", hours=1, args=[award_due], id="achievements")  # N17
+    sched.add_job(_run, "interval", hours=1, args=[notify_help_due], id="ratings")  # N18
     sched.start()
     _run(auto_draw_due)  # catch up after restart
     return sched

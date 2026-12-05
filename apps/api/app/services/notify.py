@@ -17,6 +17,9 @@ _pool = ThreadPoolExecutor(max_workers=4)
 
 TEXTS = {
     "ru": {
+        "achievement": "У вас новый значок в SantaMatch. Откройте профиль, чтобы посмотреть.",
+        "rated_gift": 'Ваш подопечный в группе "{title}" оценил подарок. Откройте группу, чтобы посмотреть.',
+        "rated_help": 'Ваш Тайный Санта в группе "{title}" поблагодарил вас за подсказки.',
         "drawn": 'Жеребьевка в группе "{title}" прошла. Узнайте, кому вы дарите.',
         "draw_failed": 'Автожеребьевка в группе "{title}" не прошла: {reason}',
         "msg_from_santa": 'Новое сообщение от Тайного Санты в группе "{title}".',
@@ -43,6 +46,9 @@ TEXTS = {
         "receiver_left_backup": 'Ваш получатель в группе "{title}" вышел из игры. Вы в списке запасных Сант на случай, если кому-то понадобится помощь.',
     },
     "en": {
+        "achievement": "You earned a new badge in SantaMatch. Open your profile to see it.",
+        "rated_gift": 'Your giftee in "{title}" rated your gift. Open the group to see it.',
+        "rated_help": 'Your Secret Santa in "{title}" thanked you for the hints.',
         "drawn": 'The draw in "{title}" is done. See who you are gifting.',
         "draw_failed": 'Automatic draw in "{title}" failed: {reason}',
         "msg_from_santa": 'New message from your Secret Santa in "{title}".',
@@ -69,6 +75,9 @@ TEXTS = {
         "receiver_left_backup": 'Your giftee in "{title}" left the game. You are on the backup Santa list in case someone needs help.',
     },
     "kk": {
+        "achievement": "SantaMatch-та жаңа белгі алдыңыз. Көру үшін профильді ашыңыз.",
+        "rated_gift": '"{title}" тобындағы сыйлық алушыңыз сыйлықты бағалады. Көру үшін топты ашыңыз.',
+        "rated_help": '"{title}" тобындағы Құпия Сантаңыз кеңестеріңіз үшін алғыс айтты.',
         "drawn": '"{title}" тобында жеребе тартылды. Кімге сыйлық беретініңізді біліңіз.',
         "draw_failed": '"{title}" тобында автоматты жеребе өтпеді: {reason}',
         "msg_from_santa": '"{title}" тобында Құпия Сантадан жаңа хабарлама.',

@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from app.services import notify, questions, spoiler
+from app.services import achievements, notify, questions, spoiler
 from app.core.db import aware
 from app.core.deps import GroupCtx, group_ctx
 from app.models import (
@@ -159,6 +159,8 @@ def send_message(chat: ChatRole, body: MessageIn, ctx: GroupCtx = Depends(group_
     m = Message(assignment_id=a.id, sender_role=my_role, body=text, kind=kind, payload=payload)
     db.add(m)
     db.flush()
+    if kind == "question":
+        achievements.on_question(db, ctx.group, a)
     # nobody reads the Santa side of a rescued or orphaned pair: do not ping the placeholder giver
     silent = my_role == "receiver" and (a.orphaned or a.rescued_at)
     other = None if silent else db.get(User, a.receiver_id if my_role == "santa" else a.giver_id)

@@ -105,5 +105,8 @@ def perform_draw(db: Session, group_id: str) -> Group:
         if m.sitting_out:  # N16: no draw news for those who skip the year
             continue
         notify.notify(db, user, "drawn", group.id, notify.t(user.locale, "drawn", title=group.title), group_link(group))
+    from app.services import achievements  # local import: achievements builds on this module
+
+    achievements.on_draw(db, group)
     db.commit()
     return group

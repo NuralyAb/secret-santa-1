@@ -141,7 +141,8 @@ def test_scheduler_registers_every_job_and_survives_a_failing_one(monkeypatch):
     monkeypatch.setattr(scheduler.BackgroundScheduler, "start", lambda self: started.append(True))
     sched = scheduler.start()
     assert started
-    assert {j.id for j in sched.get_jobs()} == {"auto_draw", "reminders", "photos", "addresses", "deliveries", "at_risk"}
+    assert {j.id for j in sched.get_jobs()} == {"auto_draw", "reminders", "photos", "addresses", "deliveries", "at_risk",
+                                                  "achievements", "ratings"}
 
     def boom(db):
         raise RuntimeError("job failed")

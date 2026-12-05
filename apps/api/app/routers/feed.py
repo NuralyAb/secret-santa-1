@@ -7,10 +7,11 @@ from collections import Counter
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
 
-from app.services import care
+from app.services import achievements, care
 from app.core.deps import GroupCtx, group_ctx
-from app.models import Assignment, BestVote, GiftScore, Reaction, User
+from app.models import Assignment, BestVote, GiftScore, Group, Rating, Reaction, User
 
 router = APIRouter(tags=["feed"])
 KINDS = ("heart", "fire", "laugh", "wow")
@@ -33,6 +34,7 @@ class FeedItem(BaseModel):
     reactions: dict[str, int]
     my_reactions: list[str]
     best_votes: int
+    stars: int | None = None  # N18: the receiver's stars, only if they allowed it
 
 
 class FeedOut(BaseModel):
@@ -46,17 +48,33 @@ def _revealed(ctx: GroupCtx) -> None:
         raise HTTPException(403, "Лента откроется после раскрытия пар")
 
 
-def _items(ctx: GroupCtx) -> list[tuple[str, str, Assignment, bool]]:
+def _entries(db: Session, g: Group) -> list[tuple[str, str, Assignment, bool]]:
     """(key, shown giver id, pair, is_backup) for every gift that was actually given."""
-    rescues = care.rescues_by_pair(ctx.db, ctx.group)
+    rescues = care.rescues_by_pair(db, g)
     out = []
-    for a in ctx.db.scalars(select(Assignment).where(Assignment.group_id == ctx.group.id)).all():
+    for a in db.scalars(select(Assignment).where(Assignment.group_id == g.id)).all():
         r = rescues.get(a.id)
         if r is not None:
             out.append((r.id, r.backup_id, a, True))
         elif not (a.orphaned or a.abandoned_at):
             out.append((a.giver_id, a.giver_id, a, False))
     return out
+
+
+def _items(ctx: GroupCtx) -> list[tuple[str, str, Assignment, bool]]:
+    return _entries(ctx.db, ctx.group)
+
+
+def _winner(votes: list[BestVote]) -> str | None:
+    """Item key with most votes, None on a tie."""
+    top = Counter(v.giver_id for v in votes).most_common(2)
+    return top[0][0] if top and (len(top) == 1 or top[0][1] > top[1][1]) else None
+
+
+def winner_of(db: Session, g: Group) -> str | None:
+    """User id of the best gift's giver (N17 best_gift), None on a tie or with no votes."""
+    key = _winner(list(db.scalars(select(BestVote).where(BestVote.group_id == g.id)).all()))
+    return next((giver for k, giver, _, _ in _entries(db, g) if k == key), None)
 
 
 def _giver_ids(ctx: GroupCtx) -> dict[str, str]:
@@ -74,8 +92,10 @@ def feed(ctx: GroupCtx = Depends(group_ctx)):
     reactions = db.scalars(select(Reaction).where(Reaction.group_id == g.id)).all()
     votes = db.scalars(select(BestVote).where(BestVote.group_id == g.id)).all()
     vote_count = Counter(v.giver_id for v in votes)
-    top = vote_count.most_common(2)
-    winner = top[0][0] if top and (len(top) == 1 or top[0][1] > top[1][1]) else None
+    winner = _winner(list(votes))
+    stars = {r.assignment_id: r.stars for r in db.scalars(select(Rating).where(
+        Rating.assignment_id.in_([a.id for _, _, a, _ in entries]), Rating.kind == "gift",
+        Rating.show_in_feed.is_(True))).all()}
     items = []
     for key, giver_id, a, is_backup in entries:
         shot = None if is_backup else db.scalars(select(GiftScore).where(GiftScore.assignment_id == a.id)
@@ -91,7 +111,7 @@ def feed(ctx: GroupCtx = Depends(group_ctx)):
             detected_item=(shot.breakdown or {}).get("detected_item") if public else None,
             score=shot.score if public else None,
             reactions={k: sum(1 for r in reactions if r.giver_id == key and r.kind == k) for k in KINDS},
-            my_reactions=mine, best_votes=vote_count.get(key, 0),
+            my_reactions=mine, best_votes=vote_count.get(key, 0), stars=stars.get(a.id),
         ))
     items.sort(key=lambda i: (-i.best_votes, -sum(i.reactions.values())))
     my = next((v.giver_id for v in votes if v.voter_id == ctx.user.id), None)
@@ -135,4 +155,6 @@ def vote_best(body: BestIn, ctx: GroupCtx = Depends(group_ctx)):
     v = ctx.db.get(BestVote, (ctx.group.id, ctx.user.id)) or BestVote(group_id=ctx.group.id, voter_id=ctx.user.id)
     v.giver_id = body.giver_id
     ctx.db.add(v)
+    ctx.db.flush()
+    achievements.on_best_vote(ctx.db, ctx.group)
     ctx.db.commit()

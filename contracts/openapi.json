@@ -3390,6 +3390,288 @@
         }
       }
     },
+    "/me/achievements": {
+      "get": {
+        "tags": [
+          "achievements"
+        ],
+        "summary": "My Achievements",
+        "operationId": "my_achievements_me_achievements_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAchievements"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/achievements/seen": {
+      "post": {
+        "tags": [
+          "achievements"
+        ],
+        "summary": "Seen",
+        "operationId": "seen_me_achievements_seen_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/groups/{group_id}/achievements": {
+      "get": {
+        "tags": [
+          "achievements"
+        ],
+        "summary": "Group Achievements",
+        "description": "After the reveal only (constitution 1.5): this group's badges plus account-wide ones.",
+        "operationId": "group_achievements_groups__group_id__achievements_get",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemberBadges"
+                  },
+                  "title": "Response Group Achievements Groups  Group Id  Achievements Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{group_id}/rating/gift": {
+      "put": {
+        "tags": [
+          "ratings"
+        ],
+        "summary": "Rate Gift",
+        "operationId": "rate_gift_groups__group_id__rating_gift_put",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiftIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GiftRatingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{group_id}/rating/help": {
+      "put": {
+        "tags": [
+          "ratings"
+        ],
+        "summary": "Rate Help",
+        "operationId": "rate_help_groups__group_id__rating_help_put",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          },
+          {
+            "name": "rescue_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rescue Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HelpIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpRatingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{group_id}/rating": {
+      "get": {
+        "tags": [
+          "ratings"
+        ],
+        "summary": "Get Rating",
+        "operationId": "get_rating_groups__group_id__rating_get",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          },
+          {
+            "name": "rescue_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rescue Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/ratings": {
+      "get": {
+        "tags": [
+          "ratings"
+        ],
+        "summary": "My Ratings",
+        "description": "Only the user sees these averages, across all years.",
+        "operationId": "my_ratings_me_ratings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRatings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -3490,6 +3772,72 @@
           "phone"
         ],
         "title": "AddressOut"
+      },
+      "Average": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "average"
+        ],
+        "title": "Average"
+      },
+      "BadgeOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "per_group": {
+            "type": "boolean",
+            "title": "Per Group"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "last_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "points",
+          "per_group",
+          "count",
+          "last_at"
+        ],
+        "title": "BadgeOut"
       },
       "BestIn": {
         "properties": {
@@ -4062,6 +4410,17 @@
           "best_votes": {
             "type": "integer",
             "title": "Best Votes"
+          },
+          "stars": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stars"
           }
         },
         "type": "object",
@@ -4130,6 +4489,39 @@
           "on"
         ],
         "title": "FlagOut"
+      },
+      "GiftIn": {
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Stars"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "show_in_feed": {
+            "type": "boolean",
+            "title": "Show In Feed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stars"
+        ],
+        "title": "GiftIn"
       },
       "GiftProfileCard": {
         "properties": {
@@ -4255,6 +4647,36 @@
           "visible_to_santa"
         ],
         "title": "GiftProfileOut"
+      },
+      "GiftRatingOut": {
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "title": "Stars"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "show_in_feed": {
+            "type": "boolean",
+            "title": "Show In Feed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stars",
+          "text",
+          "show_in_feed"
+        ],
+        "title": "GiftRatingOut"
       },
       "GiftScoreOut": {
         "properties": {
@@ -4726,6 +5148,57 @@
         ],
         "title": "HandoverOut"
       },
+      "HelpIn": {
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Stars"
+          },
+          "tags": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "wishlist",
+                "profile",
+                "answers",
+                "hard"
+              ]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Tags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stars"
+        ],
+        "title": "HelpIn"
+      },
+      "HelpRatingOut": {
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "title": "Stars"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stars",
+          "tags"
+        ],
+        "title": "HelpRatingOut"
+      },
       "Hint": {
         "properties": {
           "kind": {
@@ -4877,6 +5350,11 @@
           "sitting_out": {
             "type": "integer",
             "title": "Sitting Out",
+            "default": 0
+          },
+          "rated": {
+            "type": "integer",
+            "title": "Rated",
             "default": 0
           }
         },
@@ -5336,6 +5814,27 @@
         "type": "object",
         "title": "MePatch"
       },
+      "MemberBadges": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keys"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "keys"
+        ],
+        "title": "MemberBadges"
+      },
       "MemberOut": {
         "properties": {
           "user_id": {
@@ -5503,6 +6002,68 @@
         },
         "type": "object",
         "title": "MetaIn"
+      },
+      "MyAchievements": {
+        "properties": {
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/BadgeOut"
+            },
+            "type": "array",
+            "title": "Badges"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "to_next": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Next"
+          },
+          "new": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New"
+          }
+        },
+        "type": "object",
+        "required": [
+          "badges",
+          "points",
+          "level",
+          "to_next",
+          "new"
+        ],
+        "title": "MyAchievements"
+      },
+      "MyRatings": {
+        "properties": {
+          "as_santa": {
+            "$ref": "#/components/schemas/Average"
+          },
+          "as_receiver": {
+            "$ref": "#/components/schemas/Average"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_santa",
+          "as_receiver"
+        ],
+        "title": "MyRatings"
       },
       "MyStatus": {
         "properties": {
@@ -5699,6 +6260,76 @@
           "received"
         ],
         "title": "ProgressOut"
+      },
+      "RatingOut": {
+        "properties": {
+          "as_receiver": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceiverSide"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "as_santa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SantaSide"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "open_until": {
+            "type": "string",
+            "title": "Open Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_receiver",
+          "as_santa",
+          "open_until"
+        ],
+        "title": "RatingOut"
+      },
+      "ReceiverSide": {
+        "properties": {
+          "can_rate": {
+            "type": "boolean",
+            "title": "Can Rate"
+          },
+          "mine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftRatingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "about_me": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HelpRatingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "can_rate",
+          "mine",
+          "about_me"
+        ],
+        "title": "ReceiverSide"
       },
       "RecipientOut": {
         "properties": {
@@ -5977,6 +6608,46 @@
           "photo_url"
         ],
         "title": "RevealPair"
+      },
+      "SantaSide": {
+        "properties": {
+          "can_rate": {
+            "type": "boolean",
+            "title": "Can Rate"
+          },
+          "receiver_name": {
+            "type": "string",
+            "title": "Receiver Name"
+          },
+          "mine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HelpRatingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "about_me": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftRatingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "can_rate",
+          "receiver_name",
+          "mine",
+          "about_me"
+        ],
+        "title": "SantaSide"
       },
       "SendIn": {
         "properties": {

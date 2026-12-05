@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field, HttpUrl
 from sqlalchemy.orm import Session
 
+from app.services import achievements
 from app.services import profile as gp
 from app.core.db import get_db
 from app.models import GiftProfile, User
@@ -123,6 +124,8 @@ def put_gift_profile(body: GiftProfileIn, user: User = Depends(current_user), db
     p.answers, p.axes, p.archetype = result["answers"], result["axes"], result["archetype"]
     p.interests, p.taboo, p.visible_to_santa = result["interests"], result["taboo"], body.visible_to_santa
     db.add(p)
+    db.flush()
+    achievements.award(db, user.id, "quiz")
     db.commit()
     return _out(p)
 

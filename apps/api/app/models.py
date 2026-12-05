@@ -298,3 +298,34 @@ class LinkPreviewCache(Base):
     url_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     data: Mapped[dict] = mapped_column(JSON)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Achievement(Base):
+    """N17: a badge. group_id is "" for account-wide badges, so the unique key also holds for them."""
+
+    __tablename__ = "achievements"
+    __table_args__ = (UniqueConstraint("user_id", "key", "group_id"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    key: Mapped[str] = mapped_column(String(30))
+    group_id: Mapped[str] = mapped_column(String(36), default="")
+    seen: Mapped[bool] = mapped_column(Boolean, default=False)
+    awarded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Rating(Base):
+    """N18: one side of a pair rates the other. No author id (constitution 1.3): the side of the pair
+    is the author. kind gift: the receiver rates the gift; kind help: the Santa (or the backup of a
+    rescued pair) rates the receiver's hints."""
+
+    __tablename__ = "ratings"
+
+    assignment_id: Mapped[str] = mapped_column(ForeignKey("assignments.id", ondelete="CASCADE"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(4), primary_key=True)  # gift | help
+    stars: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str | None] = mapped_column(Text)
+    tags: Mapped[list | None] = mapped_column(JSON)
+    show_in_feed: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
