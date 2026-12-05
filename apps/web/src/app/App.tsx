@@ -1,24 +1,27 @@
-import { useEffect, useRef } from 'react'
+import { Suspense, lazy, useEffect, useRef } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { Snow } from '../components/brand/Snow'
 import { tg } from '../lib/telegram'
 import { RequireAuth } from './RequireAuth'
+import { Spinner } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import Home from '../pages/Home'
-import Quiz from '../pages/Quiz'
-import Login from '../pages/Login'
-import Join from '../pages/Join'
-import NewGroup from '../pages/NewGroup'
-import GroupLayout from '../pages/group/GroupLayout'
-import Overview from '../pages/group/Overview'
-import Settings from '../pages/group/Settings'
-import Wishlist from '../pages/group/Wishlist'
-import RecipientPage from '../pages/group/Recipient'
-import Chat from '../pages/group/Chat'
-import Score from '../pages/group/Score'
-import Reveal from '../pages/group/Reveal'
-import Profile from '../pages/Profile'
-import Claim from '../pages/Claim'
+
+// Home is the entry screen and ships in the main bundle; every other screen loads on first visit.
+const Quiz = lazy(() => import('../pages/Quiz'))
+const Login = lazy(() => import('../pages/Login'))
+const Join = lazy(() => import('../pages/Join'))
+const NewGroup = lazy(() => import('../pages/NewGroup'))
+const GroupLayout = lazy(() => import('../pages/group/GroupLayout'))
+const Overview = lazy(() => import('../pages/group/Overview'))
+const Settings = lazy(() => import('../pages/group/Settings'))
+const Wishlist = lazy(() => import('../pages/group/Wishlist'))
+const RecipientPage = lazy(() => import('../pages/group/Recipient'))
+const Chat = lazy(() => import('../pages/group/Chat'))
+const Score = lazy(() => import('../pages/group/Score'))
+const Reveal = lazy(() => import('../pages/group/Reveal'))
+const Profile = lazy(() => import('../pages/Profile'))
+const Claim = lazy(() => import('../pages/Claim'))
 
 function TelegramStartParam() {
   const navigate = useNavigate()
@@ -40,6 +43,7 @@ export default function App() {
       <Snow />
       <TelegramStartParam />
       <div className="app" key={lang}>
+        <Suspense fallback={<Spinner />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/quiz" element={<Quiz />} />
@@ -59,6 +63,7 @@ export default function App() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </div>
     </>
   )

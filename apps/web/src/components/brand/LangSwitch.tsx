@@ -11,7 +11,7 @@ export function useChangeLang() {
   const { me, refresh } = useAuth()
   const qc = useQueryClient()
   return async (l: Lang) => {
-    setLang(l)
+    await setLang(l)
     if (!me) return
     await api('/me', { method: 'PATCH', body: { locale: l } }).catch(() => undefined)
     await refresh()

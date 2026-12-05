@@ -7,6 +7,7 @@ import App from './app/App'
 import { AuthProvider } from './lib/auth'
 import { initTelegram } from './lib/telegram'
 import { initTheme } from './lib/theme'
+import { currentLang, loadLang } from './lib/i18n'
 
 initTelegram()
 initTheme()
@@ -15,7 +16,8 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 5_000 } },
 })
 
-createRoot(document.getElementById('root')!).render(
+// first paint already in the user's language; a failed dictionary load falls back to Russian
+loadLang(currentLang()).catch(() => undefined).finally(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
@@ -25,4 +27,4 @@ createRoot(document.getElementById('root')!).render(
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,
-)
+))

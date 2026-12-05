@@ -5,11 +5,14 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#F7F4F1" />
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
-      // apply the saved or system theme before first paint (spec 009)
+      // apply the saved, Telegram or system theme before first paint (spec 009)
       try {
         var p = localStorage.getItem('sm_theme')
-        var t = p === 'light' || p === 'dark' ? p : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        var w = window.Telegram && window.Telegram.WebApp
+        var tgScheme = w && w.initData ? w.colorScheme : null
+        var t = p === 'light' || p === 'dark' ? p : tgScheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
         document.documentElement.dataset.theme = t
         document.documentElement.style.colorScheme = t
       } catch (e) {}
@@ -17,7 +20,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Тайный Санта для друзей, семьи и коллег: жеребьевка, вишлисты, анонимный чат." />
     <title>SantaMatch</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
   </head>
   <body>
     <div id="root"></div>

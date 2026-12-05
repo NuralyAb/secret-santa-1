@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { IconCamera, IconGift, IconHome, IconListCheck, IconMessageCircle } from '@tabler/icons-react'
@@ -42,7 +43,9 @@ export default function GroupLayout() {
   ]
   return (
     <div style={{ paddingBottom: 72 }}>
-      <Outlet context={{ group: g, refetch: () => q.refetch() } satisfies GroupCtx} />
+      <Suspense fallback={<Spinner />}>
+        <Outlet context={{ group: g, refetch: () => q.refetch() } satisfies GroupCtx} />
+      </Suspense>
       <nav className="tabs" aria-label={tr('Разделы группы')}>
         <div className="tabs-inner">
           {tabs.map((t) => (

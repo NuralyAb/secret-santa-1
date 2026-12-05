@@ -4,6 +4,7 @@ import { tr } from '../../lib/i18n'
 import { LangSwitch } from '../../components/brand/LangSwitch'
 import { ThemeToggle } from '../../components/brand/ThemeSwitch'
 import { Logo } from '../../components/brand/Logo'
+import { setHeaderColor } from '../../lib/theme'
 
 /** Spec 009 (landing): one festive first screen instead of two plain cards.
  *  Every animation is decorative, aria-hidden, and stops under prefers-reduced-motion. */
@@ -159,13 +160,20 @@ function Star() {
   )
 }
 
+// top edge of the hero gradient, so the Telegram header continues it
+const HERO_TOP = '#6e1532'
+
 export default function Landing() {
   const t = useCountdown()
   const ref = useReveal()
   useEffect(() => {
     // lets CSS paint the whole page behind the landing (dark theme: deep wine, no card edges)
     document.documentElement.classList.add('on-landing')
-    return () => document.documentElement.classList.remove('on-landing')
+    setHeaderColor(HERO_TOP)
+    return () => {
+      document.documentElement.classList.remove('on-landing')
+      setHeaderColor(null)
+    }
   }, [])
   const features = [
     tr('Жеребьевка за секунду'),

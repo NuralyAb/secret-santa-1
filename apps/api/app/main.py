@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import get_settings
+from app.core.config import get_settings, production_errors
 from sqlalchemy import inspect, text
 
 from app.core.db import Base, engine
@@ -52,6 +52,9 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     s = get_settings()
+    errors = production_errors(s)
+    if errors:
+        raise RuntimeError("Unsafe production settings:\n- " + "\n- ".join(errors))
     app = FastAPI(title="SantaMatch API", version="0.1.0", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,

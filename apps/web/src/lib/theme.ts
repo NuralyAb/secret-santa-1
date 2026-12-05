@@ -27,6 +27,8 @@ function readPref(): ThemePref {
 
 let pref: ThemePref = readPref()
 let theme: Theme = resolve()
+// A screen with a full-bleed colored top (the landing hero) paints the Telegram header to match it.
+let header: string | null = null
 
 function resolve(): Theme {
   if (pref !== 'auto') return pref
@@ -40,10 +42,10 @@ function apply() {
   const root = document.documentElement
   root.dataset.theme = theme
   root.style.colorScheme = theme
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BG[theme])
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', header ?? BG[theme])
   const tg = tgApp()
   try {
-    tg?.setHeaderColor?.(BG[theme])
+    tg?.setHeaderColor?.(header ?? BG[theme])
     tg?.setBackgroundColor?.(BG[theme])
   } catch {
     /* old Telegram clients */
@@ -55,6 +57,12 @@ export function initTheme() {
   apply()
   media.addEventListener('change', () => pref === 'auto' && apply())
   tgApp()?.onEvent?.('themeChanged', () => pref === 'auto' && apply())
+}
+
+/** Color for the Telegram header and browser bar while a screen is shown; null restores the page color. */
+export function setHeaderColor(color: string | null) {
+  header = color
+  apply()
 }
 
 export function setThemePref(next: ThemePref) {

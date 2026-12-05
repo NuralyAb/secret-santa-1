@@ -1,7 +1,5 @@
 /** Spec 023 (N9): kk / ru / en. Russian text is the key; missing translations fall back to it. */
 import { useSyncExternalStore } from 'react'
-import { en } from './en'
-import { kk } from './kk'
 
 export type Lang = 'ru' | 'kk' | 'en'
 export const LANGS: { key: Lang; label: string }[] = [
@@ -10,7 +8,19 @@ export const LANGS: { key: Lang; label: string }[] = [
   { key: 'en', label: 'English' },
 ]
 const KEY = 'sm_lang'
-const DICTS: Record<Exclude<Lang, 'ru'>, Record<string, string>> = { en, kk }
+type Dict = Record<string, string>
+// Dictionaries are loaded on demand: a Russian reader never downloads kk or en.
+const LOADERS: Record<Exclude<Lang, 'ru'>, () => Promise<Dict>> = {
+  en: () => import('./en').then((m) => m.en),
+  kk: () => import('./kk').then((m) => m.kk),
+}
+const DICTS: Partial<Record<Lang, Dict>> = {}
+
+/** Fetch the dictionary for a language once. Call before showing text in it. */
+export async function loadLang(l: Lang): Promise<void> {
+  if (l === 'ru' || DICTS[l]) return
+  DICTS[l] = await LOADERS[l]()
+}
 
 function pick(code: string | undefined | null): Lang | null {
   const c = (code ?? '').slice(0, 2).toLowerCase()
@@ -37,9 +47,10 @@ export function hasExplicitLang(): boolean {
   return pick(localStorage.getItem(KEY)) !== null
 }
 
-export function setLang(next: Lang, remember = true) {
+export async function setLang(next: Lang, remember = true) {
   if (remember) localStorage.setItem(KEY, next)
   if (next === lang) return
+  await loadLang(next)
   lang = next
   document.documentElement.lang = next
   listeners.forEach((l) => l())
@@ -57,7 +68,7 @@ export function useLang(): Lang {
 
 /** tr('Привет, {name}', { name }) */
 export function tr(text: string, vars?: Record<string, string | number>): string {
-  let out = lang === 'ru' ? text : (DICTS[lang][text] ?? text)
+  let out = DICTS[lang]?.[text] ?? text
   if (vars) for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(String(v))
   return out
 }

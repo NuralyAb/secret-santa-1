@@ -86,3 +86,15 @@ def test_preview_before_signup(client):
 def test_catalog_ideas_fit_budget(arch):
     ideas = fallback_ideas(arch, 5000, 10000)
     assert len(ideas) == 5 and all(5000 <= i["price"] <= 10000 for i in ideas)
+
+
+def test_production_refuses_dev_jwt_secret():
+    from app.core.config import DEV_JWT_SECRET, Settings, production_errors
+
+    local = Settings(public_web_url="http://localhost:5173", jwt_secret=DEV_JWT_SECRET)
+    assert production_errors(local) == []
+
+    prod = {"public_web_url": "https://santa.example.com"}
+    assert production_errors(Settings(**prod, jwt_secret=DEV_JWT_SECRET))
+    assert production_errors(Settings(**prod, jwt_secret="short"))
+    assert production_errors(Settings(**prod, jwt_secret="x" * 32)) == []

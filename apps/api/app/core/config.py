@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = "sqlite:///./santamatch.db"
-    jwt_secret: str = "dev-secret-change-me"  # noqa: S105  local default, production sets JWT_SECRET
+    jwt_secret: str = "dev-secret-change-me"  # noqa: S105  local default; production_errors() refuses it
     jwt_ttl_days: int = 30
 
     public_web_url: str = "http://localhost:5173"
@@ -34,6 +34,25 @@ class Settings(BaseSettings):
     upload_dir: str = "./uploads"
     scheduler_enabled: bool = True
     gift_scores_per_day: int = 5
+
+
+DEV_JWT_SECRET = "dev-secret-change-me"  # noqa: S105  public on purpose, refused in production
+
+
+def is_production(s: Settings) -> bool:
+    """Deployed means served over https; local runs use http://localhost."""
+    return s.public_web_url.startswith("https://")
+
+
+def production_errors(s: Settings) -> list[str]:
+    """Settings that must never reach production. The app refuses to start if any are found."""
+    if not is_production(s):
+        return []
+    errors = []
+    if s.jwt_secret == DEV_JWT_SECRET or len(s.jwt_secret) < 32:
+        errors.append("JWT_SECRET is missing or shorter than 32 characters. "
+                      "Generate one: python -c \"import secrets; print(secrets.token_urlsafe(48))\"")
+    return errors
 
 
 @lru_cache
