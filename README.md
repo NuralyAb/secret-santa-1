@@ -16,6 +16,7 @@ specs/        спеки (Spec Driven Development), начать с specs/consti
 contracts/    openapi.json, контракт между вебом и API
 apps/api/     FastAPI, жеребьевка, ИИ, бот, планировщик
 apps/web/     React + Vite (Telegram Mini App и веб)
+e2e/          сквозные тесты Playwright (реальный API и веб)
 ```
 
 ## Запуск API локально
@@ -42,11 +43,22 @@ cd apps/api
 
 Что покрыто: алгоритм жеребьевки (property-based, сверка с полным перебором, равномерность, 500 участников), вход через Telegram и почту, группы и приглашения, вишлист и бюджет, чат, статусы и прогресс, удаление аккаунта, расчет профиля и CV-балла. Отдельный тест "атакующий" обходит все GET-маршруты из OpenAPI от имени каждого участника и проверяет, что никто не узнает своего Санту.
 
+Сквозные тесты в браузере (Playwright). Сами поднимают API на порту 8010 с чистой SQLite и веб на 5180, поэтому dev-серверы на 8000 и 5173 можно не останавливать:
+
+```bash
+cd e2e
+npm install
+npx playwright install chromium   # один раз
+npm test                          # npm run test:ui для отладки
+```
+
+Сценарии: вступление по ссылке и жеребьевка (каждый видит одного другого участника), запасной Санта (N14: "Не успеваю", передача запасным, старый Санта теряет пару), пропуск года (N16), язык и тема на лендинге без входа.
+
 ## CI/CD
 
 GitHub Actions, все бесплатно для приватного репозитория.
 
-- `.github/workflows/ci.yml` на каждый push в `main` и каждый PR: ruff и pytest с покрытием (API), oxlint, tsc и сборка (web), pip-audit и npm audit, gitleaks по всей истории, SonarQube Cloud.
+- `.github/workflows/ci.yml` на каждый push в `main` и каждый PR: ruff и pytest с покрытием (API), oxlint, tsc и сборка (web), сквозные тесты Playwright (e2e), pip-audit и npm audit, gitleaks по всей истории, SonarQube Cloud.
 - `.github/workflows/release.yml` после зеленого CI на `main`: собирает образы api и web, проверяет их Grype (падает на исправимых high и critical) и публикует в GHCR: `ghcr.io/nuridin28/secret-santa-api` и `-web`, теги `latest` и SHA коммита.
 - `.github/dependabot.yml`: еженедельные PR с обновлениями pip, npm, Docker и actions.
 

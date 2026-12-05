@@ -25,9 +25,11 @@ function useAct(groupId: string, after?: () => void) {
       qc.invalidateQueries({ queryKey: ['group', groupId] })
       qc.invalidateQueries({ queryKey: ['groups'] })
       after?.()
+      return true
     } catch (e) {
       haptic('error')
       setError(e)
+      return false
     } finally {
       setBusy(false)
     }
@@ -67,12 +69,17 @@ export function SitOutCard({ g }: { g: GroupDetail }) {
 /** N16 before the draw, N14 any time the game runs: two quiet switches for a playing member. */
 export function PlayOptions({ g }: { g: GroupDetail }) {
   const { busy, error, run } = useAct(g.id)
+  // the box flips at once; it falls back to the server value if the request fails
+  const [wanted, setWanted] = useState<boolean | null>(null)
   if (g.status === 'revealed') return null
-  const setBackup = (on: boolean) => run(() => api(`/groups/${g.id}/backup`, { method: 'PUT', body: { on } }))
+  const setBackup = async (on: boolean) => {
+    setWanted(on)
+    if (!(await run(() => api(`/groups/${g.id}/backup`, { method: 'PUT', body: { on } })))) setWanted(null)
+  }
   return (
     <div className="card stack">
       <label className="row small" style={{ alignItems: 'flex-start' }}>
-        <input type="checkbox" checked={g.my_backup_ready} disabled={busy} onChange={(e) => setBackup(e.target.checked)} />
+        <input type="checkbox" checked={wanted ?? g.my_backup_ready} disabled={busy} onChange={(e) => setBackup(e.target.checked)} />
         <span>
           <strong>{tr('Готов быть запасным Сантой')}</strong>
           <span className="muted" style={{ display: 'block' }}>
