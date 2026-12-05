@@ -1920,6 +1920,47 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "pairs"
+        ],
+        "summary": "Reveal Vote State",
+        "description": "N19: vote progress for the shared screen. Counts only, never who voted how.",
+        "operationId": "reveal_vote_state_groups__group_id__reveal_vote_get",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoteState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/groups/{group_id}/reveal": {
@@ -6981,6 +7022,44 @@
           "revealed"
         ],
         "title": "VoteOut"
+      },
+      "VoteState": {
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "yes": {
+            "type": "integer",
+            "title": "Yes"
+          },
+          "no": {
+            "type": "integer",
+            "title": "No"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "needed": {
+            "type": "integer",
+            "title": "Needed"
+          },
+          "revealed": {
+            "type": "boolean",
+            "title": "Revealed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open",
+          "yes",
+          "no",
+          "total",
+          "needed",
+          "revealed"
+        ],
+        "title": "VoteState"
       },
       "WishlistOut": {
         "properties": {

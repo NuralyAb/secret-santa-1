@@ -66,6 +66,28 @@ def reveal_vote(body: VoteIn, ctx: GroupCtx = Depends(group_ctx)):
     return VoteOut(yes=yes, no=no, total=total, revealed=g.status == "revealed")
 
 
+class VoteState(BaseModel):
+    open: bool
+    yes: int
+    no: int
+    total: int
+    needed: int  # yes votes for a majority of playing members
+    revealed: bool
+
+
+@router.get("/groups/{group_id}/reveal/vote", response_model=VoteState)
+def reveal_vote_state(ctx: GroupCtx = Depends(group_ctx)):
+    """N19: vote progress for the shared screen. Counts only, never who voted how."""
+    g, db = ctx.group, ctx.db
+    total = len(care.playing(db, g.id))
+    needed = total // 2 + 1
+    if not g.reveal_vote_open and g.status != "revealed":
+        return VoteState(open=False, yes=0, no=0, total=total, needed=needed, revealed=False)
+    yes = db.scalar(select(func.count()).select_from(RevealVote).where(RevealVote.group_id == g.id, RevealVote.vote.is_(True)))
+    no = db.scalar(select(func.count()).select_from(RevealVote).where(RevealVote.group_id == g.id, RevealVote.vote.is_(False)))
+    return VoteState(open=g.reveal_vote_open, yes=yes, no=no, total=total, needed=needed, revealed=g.status == "revealed")
+
+
 class PersonOut(BaseModel):
     user_id: str
     name: str
