@@ -4,9 +4,9 @@ from fastapi import Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .db import get_db
-from .models import Assignment, Group, Membership, User
-from .security import current_user
+from app.core.db import get_db
+from app.models import Assignment, Group, Membership, User
+from app.core.security import current_user
 
 
 @dataclass

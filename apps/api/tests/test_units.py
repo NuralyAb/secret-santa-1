@@ -2,10 +2,10 @@
 
 import pytest
 
-from app import profile as gp
-from app.budget import budget_subscore
-from app.catalog import fallback_ideas
-from app.gift_score import TABOO_CAP, total_score
+from app.services import profile as gp
+from app.services.budget import budget_subscore
+from app.services.catalog import fallback_ideas
+from app.services.gift_score import TABOO_CAP, total_score
 
 
 @pytest.mark.parametrize(

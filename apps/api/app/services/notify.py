@@ -9,8 +9,8 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .config import get_settings
-from .models import NotificationLog, User
+from app.core.config import get_settings
+from app.models import NotificationLog, User
 
 log = logging.getLogger("santamatch.notify")
 _pool = ThreadPoolExecutor(max_workers=4)

@@ -10,9 +10,9 @@ import jwt
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from .config import get_settings
-from .db import get_db, utcnow
-from .models import User
+from app.core.config import get_settings
+from app.core.db import get_db, utcnow
+from app.models import User
 
 ALGO = "HS256"
 COOKIE = "session"

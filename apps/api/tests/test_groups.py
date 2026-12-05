@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 from conftest import future, login, make_group
 
-from app.db import SessionLocal
+from app.core.db import SessionLocal
 from app.models import NotificationLog
 
 

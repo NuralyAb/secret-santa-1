@@ -5,8 +5,8 @@ from __future__ import annotations
 import logging
 import re
 
-from . import notify
-from .config import get_settings
+from app.services import notify
+from app.core.config import get_settings
 
 log = logging.getLogger("santamatch.bot")
 CODE = re.compile(r"^[A-Z0-9]{6}$")

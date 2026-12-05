@@ -4,11 +4,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .config import get_settings
+from app.core.config import get_settings
 from sqlalchemy import inspect, text
 
-from .db import Base, engine
-from .routers import auth, bot, collab, delivery, feed, groups, links, me, organizer, pairs, santa, rescue
+from app.core.db import Base, engine
+from app.routers import auth, bot, collab, delivery, feed, groups, links, me, organizer, santa, rescue, wishlist, recipient, chat, score, reveal
 
 logging.basicConfig(level=logging.INFO)
 
@@ -42,7 +42,7 @@ async def lifespan(app: FastAPI):
     _add_missing_columns()
     scheduler = None
     if get_settings().scheduler_enabled:
-        from .scheduler import start
+        from app.core.scheduler import start
 
         scheduler = start()
     yield
@@ -60,7 +60,7 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    for r in (auth.router, me.router, groups.router, pairs.router, santa.router, organizer.router, feed.router,
+    for r in (auth.router, me.router, groups.router, wishlist.router, recipient.router, chat.router, score.router, reveal.router, santa.router, organizer.router, feed.router,
               collab.router, delivery.router, links.router, bot.router, rescue.router):
         app.include_router(r)
 

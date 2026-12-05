@@ -8,14 +8,14 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from .. import notify
-from ..config import get_settings
-from ..db import aware, get_db, utcnow
-from ..deps import GroupCtx, group_ctx
-from ..draw import DrawImpossible, check
-from ..models import Assignment, Exclusion, Group, Membership, User
-from ..security import current_user
-from ..services import draw_input, group_link, members_of, perform_draw
+from app.services import notify
+from app.core.config import get_settings
+from app.core.db import aware, get_db, utcnow
+from app.core.deps import GroupCtx, group_ctx
+from app.services.draw import DrawImpossible, check
+from app.models import Assignment, Exclusion, Group, Membership, User
+from app.core.security import current_user
+from app.services.groups import draw_input, group_link, members_of, perform_draw
 
 router = APIRouter(tags=["groups"])
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -353,7 +353,7 @@ class ProgressOut(BaseModel):
 @router.get("/groups/{group_id}/progress", response_model=ProgressOut)
 def progress(ctx: GroupCtx = Depends(group_ctx)):
     ctx.require_organizer()
-    from .. import care
+    from app.services import care
 
     total, bought, received = care.progress_counts(ctx.db, ctx.group)  # N14: rescued pairs use backup marks
     return ProgressOut(total=total, bought=bought, received=received)

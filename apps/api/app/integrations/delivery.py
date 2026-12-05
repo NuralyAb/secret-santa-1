@@ -9,7 +9,7 @@ import secrets
 
 from cryptography.fernet import Fernet, InvalidToken
 
-from .config import get_settings
+from app.core.config import get_settings
 
 
 def _fernet() -> Fernet:

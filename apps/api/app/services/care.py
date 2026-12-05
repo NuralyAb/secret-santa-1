@@ -15,10 +15,10 @@ from fastapi import HTTPException
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from . import notify
-from .db import aware, utcnow
-from .draw import LeavePlan, max_match, plan_leave
-from .models import (
+from app.services import notify
+from app.core.db import aware, utcnow
+from app.services.draw import LeavePlan, max_match, plan_leave
+from app.models import (
     Assignment,
     Collab,
     Delivery,
@@ -32,7 +32,7 @@ from .models import (
     RevealVote,
     User,
 )
-from .services import draw_input, group_link, members_of
+from app.services.groups import draw_input, group_link, members_of
 
 RISK_WINDOW = timedelta(hours=48)
 

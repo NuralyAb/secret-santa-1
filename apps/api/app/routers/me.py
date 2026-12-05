@@ -4,11 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field, HttpUrl
 from sqlalchemy.orm import Session
 
-from .. import profile as gp
-from ..db import get_db
-from ..models import GiftProfile, User
-from ..security import COOKIE, current_user, hash_password, verify_password
-from ..services import delete_account
+from app.services import profile as gp
+from app.core.db import get_db
+from app.models import GiftProfile, User
+from app.core.security import COOKIE, current_user, hash_password, verify_password
+from app.services.account import delete_account
 
 router = APIRouter(tags=["me"])
 
@@ -76,7 +76,7 @@ def set_password(body: PasswordIn, response: Response, user: User = Depends(curr
     user.password_hash = hash_password(body.password)
     user.token_version += 1
     db.commit()
-    from .auth import _issue
+    from app.routers.auth import _issue
     return PasswordOut(token=_issue(response, user, False).token)
 
 

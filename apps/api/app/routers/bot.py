@@ -4,8 +4,8 @@ import hmac
 
 from fastapi import APIRouter, Header, HTTPException, Request
 
-from .. import bot
-from ..config import get_settings
+from app.integrations import bot
+from app.core.config import get_settings
 
 router = APIRouter(tags=["bot"], include_in_schema=False)
 

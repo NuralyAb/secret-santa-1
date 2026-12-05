@@ -7,9 +7,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
-from ..db import aware, utcnow
-from ..deps import GroupCtx, group_ctx
-from ..models import Assignment, Collab, Pledge, User
+from app.core.db import aware, utcnow
+from app.core.deps import GroupCtx, group_ctx
+from app.models import Assignment, Collab, Pledge, User
 
 router = APIRouter(tags=["collab"])
 

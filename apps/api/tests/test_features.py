@@ -7,10 +7,11 @@ from datetime import timedelta
 import httpx
 import pytest
 
-from app import bot, linkpreview, notify, spoiler
-from app.config import get_settings
-from app.db import SessionLocal, utcnow
-from app.draw import DrawInput, draw
+from app.integrations import bot, linkpreview
+from app.services import notify, spoiler
+from app.core.config import get_settings
+from app.core.db import SessionLocal, utcnow
+from app.services.draw import DrawInput, draw
 from app.main import app
 from app.models import Assignment, DeliveryAddress, Group, User
 from conftest import login, make_group
@@ -341,7 +342,7 @@ def test_delivery(client, drawn_group):
 
 
 def test_purge_addresses(client):
-    from app.services import purge_delivery_addresses
+    from app.services.jobs import purge_delivery_addresses
 
     h = login(client, "p@example.com")
     g = make_group(client, h)

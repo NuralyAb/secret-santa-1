@@ -8,9 +8,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import delete, select
 
-from .. import care
-from ..deps import GroupCtx, group_ctx
-from ..models import Assignment, BestVote, GiftScore, Reaction, User
+from app.services import care
+from app.core.deps import GroupCtx, group_ctx
+from app.models import Assignment, BestVote, GiftScore, Reaction, User
 
 router = APIRouter(tags=["feed"])
 KINDS = ("heart", "fire", "laugh", "wow")

@@ -1274,210 +1274,6 @@
         }
       }
     },
-    "/chat/questions": {
-      "get": {
-        "tags": [
-          "pairs"
-        ],
-        "summary": "Chat Questions",
-        "operationId": "chat_questions_chat_questions_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/groups/{group_id}/chat/{chat}": {
-      "get": {
-        "tags": [
-          "pairs"
-        ],
-        "summary": "Read Chat",
-        "operationId": "read_chat_groups__group_id__chat__chat__get",
-        "parameters": [
-          {
-            "name": "chat",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "enum": [
-                "recipient",
-                "santa"
-              ],
-              "type": "string",
-              "title": "Chat"
-            }
-          },
-          {
-            "name": "group_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Group Id"
-            }
-          },
-          {
-            "name": "after",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "default": 0,
-              "title": "After"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MessageOut"
-                  },
-                  "title": "Response Read Chat Groups  Group Id  Chat  Chat  Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "pairs"
-        ],
-        "summary": "Send Message",
-        "operationId": "send_message_groups__group_id__chat__chat__post",
-        "parameters": [
-          {
-            "name": "chat",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "enum": [
-                "recipient",
-                "santa"
-              ],
-              "type": "string",
-              "title": "Chat"
-            }
-          },
-          {
-            "name": "group_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Group Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MessageIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MessageOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/groups/{group_id}/chat/recipient/check": {
-      "post": {
-        "tags": [
-          "pairs"
-        ],
-        "summary": "Check Spoiler",
-        "description": "N12: only the Santa of the pair may ask.",
-        "operationId": "check_spoiler_groups__group_id__chat_recipient_check_post",
-        "parameters": [
-          {
-            "name": "group_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Group Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SpoilerIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SpoilerCheck"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/groups/{group_id}/status/bought": {
       "post": {
         "tags": [
@@ -1671,6 +1467,210 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/IdeasOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat/questions": {
+      "get": {
+        "tags": [
+          "pairs"
+        ],
+        "summary": "Chat Questions",
+        "operationId": "chat_questions_chat_questions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{group_id}/chat/{chat}": {
+      "get": {
+        "tags": [
+          "pairs"
+        ],
+        "summary": "Read Chat",
+        "operationId": "read_chat_groups__group_id__chat__chat__get",
+        "parameters": [
+          {
+            "name": "chat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "recipient",
+                "santa"
+              ],
+              "type": "string",
+              "title": "Chat"
+            }
+          },
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MessageOut"
+                  },
+                  "title": "Response Read Chat Groups  Group Id  Chat  Chat  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "pairs"
+        ],
+        "summary": "Send Message",
+        "operationId": "send_message_groups__group_id__chat__chat__post",
+        "parameters": [
+          {
+            "name": "chat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "recipient",
+                "santa"
+              ],
+              "type": "string",
+              "title": "Chat"
+            }
+          },
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{group_id}/chat/recipient/check": {
+      "post": {
+        "tags": [
+          "pairs"
+        ],
+        "summary": "Check Spoiler",
+        "description": "N12: only the Santa of the pair may ask.",
+        "operationId": "check_spoiler_groups__group_id__chat_recipient_check_post",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpoilerIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpoilerCheck"
                 }
               }
             }

@@ -7,9 +7,9 @@ from datetime import timedelta
 from conftest import login, make_group
 from test_anonymity import group_get_routes, strip_member_lists
 
-from app import care
-from app.db import SessionLocal, utcnow
-from app.draw import DrawInput, plan_leave
+from app.services import care
+from app.core.db import SessionLocal, utcnow
+from app.services.draw import DrawInput, plan_leave
 from app.models import Assignment, Exclusion, Group, Membership, Message, NotificationLog, Rescue, User
 
 
@@ -240,7 +240,7 @@ def _random_case(rng: random.Random):
     fams = {p: rng.choice([None, None, "a", "b"]) for p in people}
     excl = [tuple(rng.sample(people, 2)) for _ in range(rng.randint(0, 3))]
     inp = DrawInput(participants=people, exclusions=excl, families=fams)
-    from app.draw import DrawImpossible, draw
+    from app.services.draw import DrawImpossible, draw
 
     try:
         pairs = draw(inp, rng)

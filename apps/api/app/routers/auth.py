@@ -10,12 +10,19 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import notify
-from ..config import get_settings
-from ..db import aware, get_db, utcnow
-from ..models import EmailLogin, User
-from ..security import (COOKIE, TelegramAuthError, create_token, hash_password, sha256, verify_password,
-                        verify_telegram_init_data)
+from app.services import notify
+from app.core.config import get_settings
+from app.core.db import aware, get_db, utcnow
+from app.models import EmailLogin, User
+from app.core.security import (
+    COOKIE,
+    TelegramAuthError,
+    create_token,
+    hash_password,
+    sha256,
+    verify_password,
+    verify_telegram_init_data,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 MAX_CODE_ATTEMPTS = 5

@@ -4,7 +4,7 @@ from conftest import login, make_group
 
 from datetime import timedelta
 
-from app.db import SessionLocal, utcnow
+from app.core.db import SessionLocal, utcnow
 from app.models import GiftProfile, Group, User
 
 

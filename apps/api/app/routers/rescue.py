@@ -6,11 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from .. import care
-from ..db import aware, utcnow
-from ..deps import GroupCtx, group_ctx
-from ..models import Assignment, Group, Rescue, User
-from .pairs import GiftProfileCard, WishlistOut, _profile_card, _wishlist
+from app.services import care
+from app.core.db import aware, utcnow
+from app.core.deps import GroupCtx, group_ctx
+from app.models import Assignment, Group, Rescue, User
+from app.routers.recipient import GiftProfileCard, _profile_card
+from app.routers.wishlist import WishlistOut, _wishlist
 
 router = APIRouter(tags=["rescue"])
 

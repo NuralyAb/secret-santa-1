@@ -9,7 +9,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from app.draw import DrawImpossible, DrawInput, check, draw
+from app.services.draw import DrawImpossible, DrawInput, check, draw
 
 
 def assert_valid(inp: DrawInput, result: dict[str, str]) -> None:

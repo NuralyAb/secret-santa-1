@@ -7,11 +7,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from .. import delivery as dl
-from .. import notify
-from ..deps import GroupCtx, group_ctx
-from ..models import Delivery, DeliveryAddress, User
-from ..services import group_link
+from app.integrations import delivery as dl
+from app.services import notify
+from app.core.deps import GroupCtx, group_ctx
+from app.models import Delivery, DeliveryAddress, User
+from app.services.groups import group_link
 
 router = APIRouter(tags=["delivery"])
 

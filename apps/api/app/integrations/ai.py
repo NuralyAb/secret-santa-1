@@ -13,7 +13,7 @@ import logging
 
 from pydantic import BaseModel, Field
 
-from .config import get_settings
+from app.core.config import get_settings
 
 log = logging.getLogger("santamatch.ai")
 

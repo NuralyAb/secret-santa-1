@@ -11,10 +11,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from .. import linkpreview
-from ..db import aware, get_db, utcnow
-from ..models import LinkPreviewCache, User
-from ..security import current_user
+from app.integrations import linkpreview
+from app.core.db import aware, get_db, utcnow
+from app.models import LinkPreviewCache, User
+from app.core.security import current_user
 
 router = APIRouter(tags=["links"])
 PER_MINUTE = 20

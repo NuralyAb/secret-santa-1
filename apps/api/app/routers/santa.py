@@ -9,13 +9,13 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import notify
-from ..db import aware, get_db, utcnow
-from ..deps import GroupCtx, group_ctx
-from ..models import Assignment, GiftScore, Group, User, WishlistItem
-from ..security import current_user, sha256
-from ..services import group_link
-from .pairs import my_rescue
+from app.services import notify
+from app.core.db import aware, get_db, utcnow
+from app.core.deps import GroupCtx, group_ctx
+from app.models import Assignment, GiftScore, Group, User, WishlistItem
+from app.core.security import current_user, sha256
+from app.services.groups import group_link
+from app.routers.recipient import my_rescue
 
 router = APIRouter(tags=["santa"])
 

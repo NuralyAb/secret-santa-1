@@ -14,7 +14,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .db import Base, utcnow
+from app.core.db import Base, utcnow
 
 
 def new_id() -> str:

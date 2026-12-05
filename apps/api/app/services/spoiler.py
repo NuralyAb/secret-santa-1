@@ -11,9 +11,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from . import ai
-from .config import get_settings
-from .models import User
+from app.integrations import ai
+from app.core.config import get_settings
+from app.models import User
 
 Risk = Literal["none", "low", "high"]
 
