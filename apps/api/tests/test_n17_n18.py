@@ -435,3 +435,35 @@ def test_rating_needs_a_drawn_group(client, path):
     assert client.put(f"/groups/{g['id']}{path}", json={"stars": 3}, headers=h).status_code == 409
     with SessionLocal() as db:
         assert db.query(Membership).filter_by(group_id=g["id"]).count() == 1
+
+
+# ---------- year summary ----------
+
+def test_summary_only_after_reveal_with_counts_and_best(client):
+    g, by_id, pairs = drawn_of(client, 3, "sum")
+    gid = g["id"]
+    h = next(iter(by_id.values()))
+    assert client.get(f"/groups/{gid}/summary", headers=h).status_code == 403
+    receiver = next(iter(pairs.values()))
+    assert client.post(f"/groups/{gid}/status/received", headers=by_id[receiver]).status_code == 204
+    set_group(gid, status="revealed")
+    winner = next(iter(pairs))
+    for voter in [u for u in by_id if u != winner]:
+        assert client.put(f"/groups/{gid}/feed/best", json={"giver_id": winner}, headers=by_id[voter]).status_code == 204
+    client.post(f"/groups/{gid}/feed/{winner}/reactions/heart", headers=h)
+    with SessionLocal() as db:
+        db.add(Achievement(user_id=winner, key="on_time", group_id=gid))
+        db.add(Achievement(user_id=winner, key="quiz", group_id=""))  # account-wide: not this group's
+        db.commit()
+    out = client.get(f"/groups/{gid}/summary", headers=h).json()
+    assert (out["players"], out["gifts"], out["received"], out["rescued"], out["reactions"]) == (3, 3, 1, 0, 1)
+    assert out["best"]["giver"]["user_id"] == winner and out["best"]["receiver"]["user_id"] == pairs[winner]
+    assert out["badges"] == 1
+    assert "stars" not in json.dumps(out)
+
+
+def test_summary_no_best_on_tie(client):
+    g, by_id, _ = drawn_of(client, 3, "tie")
+    set_group(g["id"], status="revealed")
+    out = client.get(f"/groups/{g['id']}/summary", headers=next(iter(by_id.values()))).json()
+    assert out["best"] is None and out["gifts"] == 3

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.services import achievements, care
 from app.core.deps import GroupCtx, group_ctx
-from app.models import Assignment, BestVote, GiftScore, Group, Rating, Reaction, User
+from app.models import Achievement, Assignment, BestVote, GiftScore, Group, Rating, Reaction, User
 
 router = APIRouter(tags=["feed"])
 KINDS = ("heart", "fire", "laugh", "wow")
@@ -158,3 +158,53 @@ def vote_best(body: BestIn, ctx: GroupCtx = Depends(group_ctx)):
     ctx.db.flush()
     achievements.on_best_vote(ctx.db, ctx.group)
     ctx.db.commit()
+
+
+# ---------- year summary (after the reveal) ----------
+
+class BestGift(BaseModel):
+    giver: Person
+    receiver: Person
+    item: str | None
+
+
+class SummaryOut(BaseModel):
+    title: str
+    year: int
+    players: int
+    gifts: int  # gifts actually given, rescued ones included
+    received: int
+    rescued: int  # pairs a backup Santa saved
+    reactions: int
+    badges: int  # badges earned in this group
+    best: BestGift | None
+
+
+@router.get("/groups/{group_id}/summary", response_model=SummaryOut)
+def summary(ctx: GroupCtx = Depends(group_ctx)):
+    """A shareable card for the year. Only what the whole group already sees after the reveal:
+    counts and the best gift. No stars or averages (spec 032: in a small group an average gives people away)."""
+    _revealed(ctx)
+    db, g = ctx.db, ctx.group
+    entries = _items(ctx)
+    best = None
+    key = _winner(list(db.scalars(select(BestVote).where(BestVote.group_id == g.id)).all()))
+    hit = next(((giver, a, backup) for k, giver, a, backup in entries if k == key), None)
+    if hit:
+        giver, a, backup = hit
+        gu, ru = db.get(User, giver), db.get(User, a.receiver_id)
+        shot = None if backup else db.scalars(select(GiftScore).where(
+            GiftScore.assignment_id == a.id, GiftScore.keep_for_reveal.is_(True)).order_by(GiftScore.created_at.desc())).first()
+        best = BestGift(giver=Person(user_id=gu.id, name=gu.name, avatar_url=gu.avatar_url),
+                        receiver=Person(user_id=ru.id, name=ru.name, avatar_url=ru.avatar_url),
+                        item=(shot.breakdown or {}).get("detected_item") if shot else None)
+    return SummaryOut(
+        title=g.title, year=g.gift_at.year,
+        players=len(care.playing(db, g.id)),
+        gifts=len(entries),
+        received=sum(1 for _, _, a, _ in entries if a.received_at),
+        rescued=sum(1 for *_, backup in entries if backup),
+        reactions=len(db.scalars(select(Reaction).where(Reaction.group_id == g.id)).all()),
+        badges=len(db.scalars(select(Achievement).where(Achievement.group_id == g.id)).all()),
+        best=best,
+    )

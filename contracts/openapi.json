@@ -2609,6 +2609,49 @@
         }
       }
     },
+    "/groups/{group_id}/summary": {
+      "get": {
+        "tags": [
+          "feed"
+        ],
+        "summary": "Summary",
+        "description": "A shareable card for the year. Only what the whole group already sees after the reveal:\ncounts and the best gift. No stars or averages (spec 032: in a small group an average gives people away).",
+        "operationId": "summary_groups__group_id__summary_get",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/groups/{group_id}/collabs": {
       "post": {
         "tags": [
@@ -3838,6 +3881,34 @@
           "last_at"
         ],
         "title": "BadgeOut"
+      },
+      "BestGift": {
+        "properties": {
+          "giver": {
+            "$ref": "#/components/schemas/app__routers__feed__Person"
+          },
+          "receiver": {
+            "$ref": "#/components/schemas/app__routers__feed__Person"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item"
+          }
+        },
+        "type": "object",
+        "required": [
+          "giver",
+          "receiver",
+          "item"
+        ],
+        "title": "BestGift"
       },
       "BestIn": {
         "properties": {
@@ -6734,6 +6805,65 @@
           "done"
         ],
         "title": "Step"
+      },
+      "SummaryOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "players": {
+            "type": "integer",
+            "title": "Players"
+          },
+          "gifts": {
+            "type": "integer",
+            "title": "Gifts"
+          },
+          "received": {
+            "type": "integer",
+            "title": "Received"
+          },
+          "rescued": {
+            "type": "integer",
+            "title": "Rescued"
+          },
+          "reactions": {
+            "type": "integer",
+            "title": "Reactions"
+          },
+          "badges": {
+            "type": "integer",
+            "title": "Badges"
+          },
+          "best": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BestGift"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "year",
+          "players",
+          "gifts",
+          "received",
+          "rescued",
+          "reactions",
+          "badges",
+          "best"
+        ],
+        "title": "SummaryOut"
       },
       "TelegramIn": {
         "properties": {
