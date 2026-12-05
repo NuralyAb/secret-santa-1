@@ -180,8 +180,9 @@
 
 /* Landing hero is full-bleed: edge to edge on any width, content stays 560px wide. */
 .l-hero {
-  width: 100vw; margin-left: calc(50% - 50vw);
-  padding-inline: max(20px, calc((100vw - 528px) / 2));
+  --vw: calc(100vw / var(--zoom, 1));
+  width: var(--vw); margin-left: calc(50% - var(--vw) / 2);
+  padding-inline: max(20px, calc((var(--vw) - 528px) / 2));
 }
 .l-hero > .gift, .l-hero > .l-title, .l-hero > .l-sub { max-width: 528px; }
 .l-top, .l-cta { max-width: 528px; }

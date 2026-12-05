@@ -11,3 +11,9 @@ img { max-width: 100%; display: block; }
 .snow-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
 
 .app { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 0 16px 96px; }
+
+/* Desktop (spec 009): the phone column reads tiny on a wide screen, so the whole app scales up.
+   Inside .app, 100vw is zoomed too: full-bleed rules divide by --zoom. */
+.app { --zoom: 1; zoom: var(--zoom); }
+@media (min-width: 1024px) { .app { --zoom: 1.25; } }
+@media (min-width: 1600px) { .app { --zoom: 1.4; } }

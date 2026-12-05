@@ -11,7 +11,9 @@ test('a missing screen chunk shows a reload page instead of a blank screen', asy
 
   // one automatic reload into the "new version", which still lacks the chunk, then the fallback page
   await expect(page.getByRole('heading', { name: 'Не удалось загрузить страницу' })).toBeVisible()
-  expect(await page.evaluate(() => sessionStorage.getItem('sm_chunk_reload_at'))).not.toBeNull()
+  // the fallback can flash before the automatic reload: poll, since a reload mid-read throws
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('sm_chunk_reload_at'))).not.toBeNull()
+  await expect(page.getByRole('heading', { name: 'Не удалось загрузить страницу' })).toBeVisible()
 
   await flushCoverage(page) // the reload below would drop the fallback page's coverage
   await page.unroute(chunk)

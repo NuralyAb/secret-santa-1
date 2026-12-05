@@ -18,3 +18,15 @@ test('landing: switch language and theme without signing in', async ({ page }) =
   await expect(page.getByRole('heading', { level: 2 })).toContainText('Secret Santa')
   await expect(html).not.toHaveAttribute('data-theme', before ?? '')
 })
+
+// Spec 009, AC 6: on a wide screen the app scales up 1.25x, with no sideways scroll.
+test('desktop: everything 1.25x larger, no horizontal scroll', async ({ page }) => {
+  await page.goto('/')
+  const signIn = page.getByRole('link', { name: 'Войти' }).first()
+  const phone = (await signIn.boundingBox())!.height
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect.poll(async () => (await signIn.boundingBox())!.height / phone).toBeCloseTo(1.25, 1)
+  const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])
+  expect(scroll).toBe(inner)
+})
