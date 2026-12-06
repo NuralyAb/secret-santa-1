@@ -47,7 +47,6 @@ def test_sync_delivery_on_serverless(monkeypatch):
     sent = []
     monkeypatch.setattr(notify, "_deliver", lambda *a: sent.append(a))
     monkeypatch.setattr(get_settings(), "notify_sync", True)
-    monkeypatch.setattr(notify._pool, "submit", lambda *a: (_ for _ in ()).throw(AssertionError("thread used")))
 
     class U:
         id, telegram_id, email, deleted_at = "u1", None, "a@example.com", None

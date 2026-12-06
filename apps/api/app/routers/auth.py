@@ -10,6 +10,9 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sqlalchemy.orm import object_session
+
+from app.services import roster
 from app.services import notify
 from app.core.config import get_settings
 from app.core.db import aware, get_db, utcnow
@@ -39,6 +42,9 @@ class TokenOut(BaseModel):
 
 
 def _issue(response: Response, user: User, is_new: bool) -> TokenOut:
+    db = object_session(user)
+    if db is not None:
+        roster.claim(db, user)  # spec 036: invited by the organizer's list, joined on first sign-in
     token = create_token(user)
     s = get_settings()
     response.set_cookie(

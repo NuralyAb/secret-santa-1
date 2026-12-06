@@ -7,6 +7,7 @@ import type { Exclusions } from '../../api/types'
 import { toLocalInput } from '../../lib/format'
 import { Avatar, ErrorText, Field, TopBar } from '../../components/ui'
 import { useGroup } from './GroupLayout'
+import { RosterImport } from '../../features/roster/RosterImport'
 import { tr } from '../../lib/i18n'
 
 /** Organizer only, before the draw: budget, dates, exclusions, families, members. */
@@ -124,6 +125,8 @@ export default function Settings() {
         </Field>
         <button className="btn pine block">{saved ? tr('Сохранено') : tr('Сохранить')}</button>
       </form>
+
+      <RosterImport groupId={g.id} onChange={() => { refetch(); ex.refetch() }} />
 
       <div className="section-title">{tr('Исключения')}</div>
       <div className="card stack">

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import logging
 import os
+from concurrent.futures import wait
+from contextvars import ContextVar
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
@@ -14,7 +16,35 @@ from app.core.config import get_settings
 from app.models import NotificationLog, User
 
 log = logging.getLogger("santamatch.notify")
-_pool = ThreadPoolExecutor(max_workers=4)
+_pool = ThreadPoolExecutor(max_workers=8)
+# On serverless hosts the request waits for its deliveries (see wait_for_deliveries); they still run in parallel.
+_pending: ContextVar[list | None] = ContextVar("notify_pending", default=None)
+
+
+def _sync_mode() -> bool:
+    return get_settings().notify_sync or bool(os.environ.get("VERCEL"))
+
+
+def submit(fn, *args) -> None:
+    """Run a delivery in the background; in sync mode the current request will wait for it."""
+    fut = _pool.submit(fn, *args)
+    if _sync_mode():
+        pending = _pending.get()
+        if pending is None:
+            fut.result()
+        else:
+            pending.append(fut)
+
+
+def start_request() -> list:
+    pending: list = []
+    _pending.set(pending)
+    return pending
+
+
+def wait_for_deliveries(pending: list, timeout: float = 50) -> None:
+    if pending:
+        wait(pending, timeout=timeout)
 
 TEXTS = {
     "ru": {
@@ -163,9 +193,5 @@ def notify(db: Session, user: User, kind: str, ref: str, text: str, url: str | N
         return False
     db.add(NotificationLog(user_id=user.id, kind=kind, ref=ref, text=text))
     db.flush()
-    args = (user.id, user.telegram_id, user.email, text, url)
-    if get_settings().notify_sync or os.environ.get("VERCEL"):
-        _deliver(*args)
-    else:
-        _pool.submit(_deliver, *args)
+    submit(_deliver, user.id, user.telegram_id, user.email, text, url)
     return True

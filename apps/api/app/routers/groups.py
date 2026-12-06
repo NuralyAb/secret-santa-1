@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.services import roster
 from app.services import notify
 from app.core.config import get_settings
 from app.core.db import aware, get_db, utcnow
@@ -276,6 +277,8 @@ def join(code: str, body: JoinIn | None = None, user: User = Depends(current_use
         if g.status != "open":
             raise HTTPException(409, "Жеребьевка в этой группе уже прошла, вступить нельзя")
         db.add(Membership(group_id=g.id, user_id=user.id, sitting_out=bool(body and body.sit_out)))
+        db.flush()
+        roster.apply_on_join(db, g, user)  # spec 036: the department from the organizer's list
         db.commit()
     return _summary(db, g, user)
 

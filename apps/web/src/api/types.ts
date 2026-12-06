@@ -261,3 +261,14 @@ export type YearSummary = {
   badges: number
   best: { giver: RevealPair['giver']; receiver: RevealPair['receiver']; item: string | null } | null
 }
+
+export type RosterResult = {
+  invited: number
+  joined: number
+  already: number
+  duplicates: number
+  invalid: string[]
+  invalid_count: number
+}
+
+export type RosterInvite = { id: string; email: string; name: string | null; department: string | null; joined: boolean }

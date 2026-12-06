@@ -424,3 +424,10 @@ details.card > summary::-webkit-details-marker { display: none; }
 .profile-photo { gap: 16px; align-items: center; margin-bottom: 12px; }
 .profile-photo label.btn { cursor: pointer; }
 .btn.disabled { opacity: 0.5; pointer-events: none; }
+
+/* Spec 036: invite a list of colleagues */
+.roster-text { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.roster-actions { gap: 8px; }
+.roster-actions label.btn { cursor: pointer; }
+.roster-invalid { margin: 6px 0 0; padding-left: 18px; font-size: 13px; word-break: break-all; }
+.roster-list { max-height: 360px; overflow-y: auto; }

@@ -1,14 +1,16 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings, production_errors
 from sqlalchemy import inspect, text
 
 from app.core.db import Base, engine
-from app.routers import achievements, auth, bot, collab, cron, delivery, feed, groups, links, me, organizer, ratings, santa, rescue, wishlist, recipient, chat, score, reveal
+from app.services import notify
+from app.routers import achievements, auth, bot, collab, cron, roster, delivery, feed, groups, links, me, organizer, ratings, santa, rescue, wishlist, recipient, chat, score, reveal
 
 logging.basicConfig(level=logging.INFO)
 
@@ -64,8 +66,16 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     for r in (auth.router, me.router, groups.router, wishlist.router, recipient.router, chat.router, score.router, reveal.router, santa.router, organizer.router, feed.router,
-              collab.router, delivery.router, links.router, bot.router, rescue.router, achievements.router, ratings.router, cron.router):
+              collab.router, delivery.router, links.router, bot.router, rescue.router, achievements.router, ratings.router, cron.router, roster.router):
         app.include_router(r)
+
+    @app.middleware("http")
+    async def deliver_before_responding(request: Request, call_next):
+        # Serverless hosts stop background threads after the response: notifications finish first (spec 035, 036).
+        pending = notify.start_request()
+        response = await call_next(request)
+        await run_in_threadpool(notify.wait_for_deliveries, pending)
+        return response
 
     @app.get("/health")
     def health():
