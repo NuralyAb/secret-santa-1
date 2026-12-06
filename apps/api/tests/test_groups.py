@@ -168,6 +168,18 @@ def test_ideas_fallback_fit_budget(client, drawn_group):
     assert all(5000 <= i["price"] <= 10000 for i in body["ideas"])
 
 
+def test_catalog_ideas_are_replaced_once_ai_is_back(client, drawn_group, monkeypatch):
+    from app.integrations import ai
+
+    g, members = drawn_group
+    assert client.post(f"/groups/{g['id']}/ideas", headers=members[0]).json()["source"] == "catalog"
+    idea = {"title": "Plaid", "why": "Warm", "price": 7000}
+    monkeypatch.setattr(ai, "available", lambda: True)
+    monkeypatch.setattr(ai, "generate_ideas", lambda *a, **k: [idea] * 5)
+    body = client.post(f"/groups/{g['id']}/ideas", headers=members[0]).json()
+    assert body["source"] == "ai" and body["ideas"][0]["title"] == "Plaid"
+
+
 def test_gift_score_without_ai_is_503(client, drawn_group):
     g, members = drawn_group
     r = client.post(f"/groups/{g['id']}/gift-score", headers=members[0],

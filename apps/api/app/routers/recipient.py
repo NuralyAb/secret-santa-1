@@ -164,7 +164,8 @@ def ideas(ctx: GroupCtx = Depends(group_ctx)):
     context = recipient_context(ctx, a)
     fp = hashlib.sha256(json.dumps(context, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     cached = ctx.db.get(IdeaCache, a.id)
-    if cached and cached.fingerprint == fp:
+    # a catalog answer saved while the model was down is not kept once the model is back
+    if cached and cached.fingerprint == fp and (cached.source == "ai" or not ai.available()):
         return IdeasOut(ideas=cached.ideas, source=cached.source)
     items, source = None, "catalog"
     if ai.available():
