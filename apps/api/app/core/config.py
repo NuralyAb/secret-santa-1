@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", str_strip_whitespace=True)  # values pasted into hosting dashboards often end in a newline
 
     database_url: str = "sqlite:///./santamatch.db"
     jwt_secret: str = "dev-secret-change-me"  # noqa: S105  local default; production_errors() refuses it

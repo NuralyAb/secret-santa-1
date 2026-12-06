@@ -26,3 +26,12 @@ def test_hosted_postgres_url_gets_psycopg_driver():
     assert normalize_url("postgresql://u:p@h/db") == "postgresql+psycopg://u:p@h/db"
     assert normalize_url("postgresql+psycopg://u@h/db") == "postgresql+psycopg://u@h/db"
     assert normalize_url("sqlite://") == "sqlite://"
+
+
+def test_settings_drop_pasted_newlines(monkeypatch):
+    from app.core.config import Settings
+
+    monkeypatch.setenv("PUBLIC_WEB_URL", "https://app.example.com\n")
+    monkeypatch.setenv("OPENAI_API_KEY", " sk-test\r\n")
+    s = Settings()
+    assert s.public_web_url == "https://app.example.com" and s.openai_api_key == "sk-test"
