@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
@@ -162,5 +163,9 @@ def notify(db: Session, user: User, kind: str, ref: str, text: str, url: str | N
         return False
     db.add(NotificationLog(user_id=user.id, kind=kind, ref=ref, text=text))
     db.flush()
-    _pool.submit(_deliver, user.id, user.telegram_id, user.email, text, url)
+    args = (user.id, user.telegram_id, user.email, text, url)
+    if get_settings().notify_sync or os.environ.get("VERCEL"):
+        _deliver(*args)
+    else:
+        _pool.submit(_deliver, *args)
     return True

@@ -38,6 +38,7 @@ class Settings(BaseSettings):
 
     upload_dir: str = "./uploads"
     scheduler_enabled: bool = True
+    notify_sync: bool = False  # deliver inside the request; on by itself on Vercel, where threads stop after the response
     cron_secret: str = ""  # serverless hosts (Vercel Cron) call /cron/* with "Authorization: Bearer <secret>"
     gift_scores_per_day: int = 5
 

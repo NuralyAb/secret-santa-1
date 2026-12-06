@@ -296,6 +296,66 @@
         }
       }
     },
+    "/me/avatar": {
+      "put": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Put Avatar",
+        "operationId": "put_avatar_me_avatar_put",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_put_avatar_me_avatar_put"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Delete Avatar",
+        "operationId": "delete_avatar_me_avatar_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/password": {
       "put": {
         "tags": [
@@ -4041,6 +4101,21 @@
           "photos"
         ],
         "title": "Body_gift_score_groups__group_id__gift_score_post"
+      },
+      "Body_put_avatar_me_avatar_put": {
+        "properties": {
+          "photo": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Photo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "photo"
+        ],
+        "title": "Body_put_avatar_me_avatar_put"
       },
       "ChecklistOut": {
         "properties": {

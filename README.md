@@ -541,6 +541,7 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 | `DELIVERY_KEY` | ключ шифрования адресов (Fernet) |
 | `UPLOAD_DIR` | папка для фото CV-оценки |
 | `SCHEDULER_ENABLED` | включить фоновые задачи |
+| `NOTIFY_SYNC` | отправлять уведомления внутри запроса; на Vercel включается само |
 | `CRON_SECRET` | включает `/cron/frequent` и `/cron/hourly` для Vercel Cron, запрос несет `Authorization: Bearer <секрет>` |
 
 ### Vercel

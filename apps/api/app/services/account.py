@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.db import aware, utcnow
 from app.models import (
     Achievement,
+    Avatar,
     Assignment,
     BestVote,
     DeliveryAddress,
@@ -87,6 +88,7 @@ def delete_account(db: Session, user: User) -> None:
     db.execute(update(GiftScore).where(GiftScore.assignment_id.in_(my_assignments)).values(photo_key=None))
     user.name = "Удаленный участник"
     user.avatar_url = None
+    db.execute(delete(Avatar).where(Avatar.user_id == user.id))
     user.email = None
     user.telegram_id = None
     user.password_hash = None

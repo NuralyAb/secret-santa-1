@@ -419,3 +419,8 @@ details.card > summary::-webkit-details-marker { display: none; }
 
 @media (min-width: 720px) { .tree-stage { height: 380px; } }
 @media (prefers-reduced-motion: reduce) { .tree-loading, .tree-toast { animation: none; } }
+
+/* Spec 035: profile photo */
+.profile-photo { gap: 16px; align-items: center; margin-bottom: 12px; }
+.profile-photo label.btn { cursor: pointer; }
+.btn.disabled { opacity: 0.5; pointer-events: none; }

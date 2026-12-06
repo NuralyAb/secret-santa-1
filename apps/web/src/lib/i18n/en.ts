@@ -669,4 +669,7 @@ export const en: Record<string, string> = {
   "сияют: упакован": "shining: wrapped",
   "под елкой: получен": "under the tree: received",
   "Игрушки не подписаны: видно, сколько подарков готово, но не чьи.": "Ornaments carry no names: you see how many gifts are ready, not whose.",
+  "Добавить фото": "Add photo",
+  "Сменить фото": "Change photo",
+  "Загружаем фото": "Uploading photo",
 }

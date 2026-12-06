@@ -1,13 +1,15 @@
-"""Profile (M1), gift profile (F1), account deletion (M10)."""
+"""Profile (M1), profile photo (spec 035), gift profile (F1), account deletion (M10)."""
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+import io
+
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field, HttpUrl
 from sqlalchemy.orm import Session
 
 from app.services import achievements
 from app.services import profile as gp
-from app.core.db import get_db
-from app.models import GiftProfile, User
+from app.core.db import get_db, utcnow
+from app.models import Avatar, GiftProfile, User
 from app.core.security import COOKIE, current_user, hash_password, verify_password
 from app.services.account import delete_account
 
@@ -55,6 +57,58 @@ def patch_me(body: MePatch, user: User = Depends(current_user), db: Session = De
         user.locale = body.locale
     db.commit()
     return _me(user, db)
+
+
+AVATAR_PX = 256
+AVATAR_MAX_BYTES = 8 * 1024 * 1024
+
+
+def _square_jpeg(raw: bytes) -> bytes:
+    """Center crop to a square, 256 px, JPEG without EXIF (no location or camera data is kept)."""
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
+    try:
+        img = Image.open(io.BytesIO(raw))
+        img = ImageOps.exif_transpose(img).convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(422, "Это не похоже на фото. Подойдут JPG, PNG или WebP.")
+    img = ImageOps.fit(img, (AVATAR_PX, AVATAR_PX))
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=85)
+    return buf.getvalue()
+
+
+@router.put("/me/avatar", response_model=MeOut)
+async def put_avatar(photo: UploadFile = File(...), user: User = Depends(current_user), db: Session = Depends(get_db)):
+    raw = await photo.read(AVATAR_MAX_BYTES + 1)
+    if len(raw) > AVATAR_MAX_BYTES:
+        raise HTTPException(413, "Фото больше 8 МБ")
+    data = _square_jpeg(raw)
+    row = db.get(Avatar, user.id) or Avatar(user_id=user.id, data=data)
+    row.data = data
+    db.add(row)
+    user.avatar_url = f"/avatars/{user.id}.jpg?v={int(utcnow().timestamp())}"  # a new address on change beats caches
+    db.commit()
+    return _me(user, db)
+
+
+@router.delete("/me/avatar", response_model=MeOut)
+def delete_avatar(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    row = db.get(Avatar, user.id)
+    if row:
+        db.delete(row)
+    user.avatar_url = None
+    db.commit()
+    return _me(user, db)
+
+
+@router.get("/avatars/{user_id}.jpg", include_in_schema=False)
+def get_avatar(user_id: str, db: Session = Depends(get_db)):
+    """Public like a name: members see each other's photos in the group list."""
+    row = db.get(Avatar, user_id)
+    if row is None:
+        raise HTTPException(404, "Фото нет")
+    return Response(row.data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 class PasswordIn(BaseModel):

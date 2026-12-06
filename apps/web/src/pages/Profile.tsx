@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, tokenStore } from '../api/client'
 import type { GiftProfile } from '../api/types'
 import { useAuth } from '../lib/auth'
-import { ErrorText, Field, TopBar } from '../components/ui'
+import { Avatar, ErrorText, Field, TopBar } from '../components/ui'
 import { ProfileCard } from '../features/profile/ProfileCard'
 import { LANGS, tr, useLang } from '../lib/i18n'
 import { useChangeLang } from '../components/brand/LangSwitch'
@@ -36,6 +36,32 @@ export default function Profile() {
       await refresh()
       setSaved(true)
       setTimeout(() => setSaved(false), 1500)
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const uploadPhoto = async (file: File | undefined) => {
+    if (!file) return
+    setError(null)
+    setPhotoBusy(true)
+    try {
+      const form = new FormData()
+      form.append('photo', file)
+      await api('/me/avatar', { method: 'PUT', form })
+      await refresh()
+    } catch (err) {
+      setError(err)
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+  const removePhoto = async () => {
+    setError(null)
+    try {
+      await api('/me/avatar', { method: 'DELETE' })
+      await refresh()
     } catch (err) {
       setError(err)
     }
@@ -88,6 +114,17 @@ export default function Profile() {
   return (
     <>
       <TopBar title={tr('Профиль')} back="/" />
+      <div className="card row profile-photo">
+        <Avatar name={me?.name ?? ''} url={me?.avatar_url} size={72} />
+        <div className="stack" style={{ gap: 8 }}>
+          <label className={`btn ghost${photoBusy ? ' disabled' : ''}`}>
+            {photoBusy ? tr('Загружаем фото') : me?.avatar_url ? tr('Сменить фото') : tr('Добавить фото')}
+            <input type="file" accept="image/*" hidden disabled={photoBusy}
+              onChange={(e) => { uploadPhoto(e.target.files?.[0]); e.target.value = '' }} />
+          </label>
+          {me?.avatar_url && <button type="button" className="btn ghost small" onClick={removePhoto}>{tr('Убрать фото')}</button>}
+        </div>
+      </div>
       <form className="card stack" onSubmit={saveName}>
         <Field label={tr('Имя, которое видят участники')}>
           <input className="input" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
