@@ -102,3 +102,10 @@ def test_production_refuses_dev_jwt_secret():
     # forgot PUBLIC_WEB_URL, but runs on Postgres: still production
     pg = Settings(database_url="postgresql+psycopg://u:p@db/santa", jwt_secret=DEV_JWT_SECRET)
     assert production_errors(pg)
+
+
+def test_link_title_entities_are_decoded():
+    from app.integrations.linkpreview import parse_html
+
+    page = '<script type="application/ld+json">{"@type":"Product","name":"iPhone 15 NanoSIM&#43;eSIM"}</script>'
+    assert parse_html(page, "https://kaspi.kz/p/1")["title"] == "iPhone 15 NanoSIM+eSIM"

@@ -7,6 +7,7 @@ redirect), at most 3 redirects, 2 MB, 5 seconds.
 from __future__ import annotations
 
 import ipaddress
+from html import unescape
 import json
 import re
 import socket
@@ -160,7 +161,7 @@ def parse_html(html: str, base_url: str) -> dict:
         if not out["image_url"].startswith(("http://", "https://")):
             out["image_url"] = None
     if out["title"]:
-        out["title"] = re.sub(r"\s+", " ", out["title"]).strip()[:200]
+        out["title"] = re.sub(r"\s+", " ", unescape(str(out["title"]))).strip()[:200]  # JSON-LD keeps entities like &#43;
     if out["currency"]:
         out["currency"] = str(out["currency"]).upper()[:3]
     return out
